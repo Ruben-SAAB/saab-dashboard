@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050706">
+<title>Saab Live</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Figtree:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* Saab 9-3 live OBD-dashboard. Stijl: het groene SID-display op een zwart dashboard. */
+:root{--bg:#050706;--panel:#0c110e;--line:#1c2621;--sid:#7dff9a;--sid2:#3fbf63;--ink:#e6ece8;--mut:#8a9a91;--warn:#ffb03b;--bad:#ff5f4f;--mono:"Share Tech Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border-radius:10px;border:0;cursor:pointer;padding:0 16px;font-weight:700}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,input:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* bovenbalk */
+.top{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.brand{font-weight:800;font-size:18px;letter-spacing:.2px;margin-right:auto;display:flex;align-items:center;gap:8px}
+.dot{width:10px;height:10px;border-radius:50%;background:#444;flex:none}
+.dot.on{background:var(--sid);box-shadow:0 0 8px var(--sid)}.dot.demo{background:var(--warn)}.dot.busy{background:var(--warn);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.pri{background:#1f9d4a;color:#fff}.sec{background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
+.tabs{display:flex;gap:6px;padding:10px 14px 0}
+.tabs button{background:transparent;color:var(--mut);box-shadow:inset 0 -2px 0 transparent;border-radius:0;padding:0 10px}
+.tabs button[aria-selected=true]{color:var(--sid);box-shadow:inset 0 -2px 0 var(--sid)}
+main{padding:12px 14px 28px;max-width:1100px;margin:0 auto}
+
+/* waarschuwing */
+.alert{display:none;margin-bottom:12px;padding:12px 14px;border-radius:12px;font-weight:700;background:#3a1b14;color:#ffd2c9;box-shadow:inset 0 0 0 1px #6b2a1f}
+.alert.show{display:block}.alert.amber{background:#3a2a10;color:#ffe2b0;box-shadow:inset 0 0 0 1px #6b4c16}
+
+/* live-scherm */
+.live{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:760px),(orientation:landscape) and (min-width:600px){.live{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
+.card{background:var(--panel);border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);padding:14px}
+.gauge{position:relative;display:flex;flex-direction:column;align-items:center;cursor:pointer;user-select:none;container-type:inline-size}
+.gauge svg{width:100%;max-width:440px;height:auto;display:block}
+.gval{position:absolute;left:0;right:0;top:40%;text-align:center;font-family:var(--mono);color:var(--sid);text-shadow:0 0 10px #7dff9a55}
+.gval b{display:block;font-size:clamp(40px,16cqi,72px);line-height:1;font-weight:400}
+.gval span{font-size:15px;color:var(--mut)}
+.gsub{display:flex;justify-content:space-between;width:100%;max-width:440px;font-family:var(--mono);color:var(--mut);font-size:15px;margin-top:2px;padding:0 8px}
+.gsub em{font-style:normal;color:var(--sid)}
+.tiles{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
+.tile{background:var(--panel);border-radius:14px;box-shadow:inset 0 0 0 1px var(--line);padding:12px 14px}
+.tile .l{font-size:13px;color:var(--mut)}
+.tile .v{font-family:var(--mono);font-size:clamp(30px,8vw,40px);line-height:1.1;color:var(--sid);white-space:nowrap}
+.tile .v small{font-size:15px;color:var(--mut);margin-left:4px}
+.tile.warn .v{color:var(--warn)}.tile.bad .v{color:var(--bad)}
+.tile.na .v{color:#3b4a42}
+.bar{height:4px;border-radius:2px;background:#16201b;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--sid2);transition:width .25s}
+.meta{margin-top:10px;font-family:var(--mono);font-size:13px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 14px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="dot" id="dot"></span>Saab Live</div>
+  <button class="sec" id="btnDemo" aria-pressed="false">Demo</button>
+  <button class="pri" id="btnConn">Verbind</button>
+</header>
+<nav class="tabs" role="tablist">
+  <button role="tab" aria-selected="true" data-tab="live">Live</button>
+  <button role="tab" aria-selected="false" data-tab="codes">Storingscodes</button>
+  <button role="tab" aria-selected="false" data-tab="set">Instellingen</button>
+</nav>
+<main>
+<div class="alert" id="alert" role="alert"></div>
+
+<section id="tab-live">
+  <div class="live">
+    <div class="card gauge" id="gauge" title="Tik om de piekwaarde te wissen">
+      <svg viewBox="0 0 400 320" aria-hidden="true">
+        <defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="#2a8f4a"/><stop offset=".75" stop-color="#7dff9a"/><stop offset="1" stop-color="#ffb03b"/></linearGradient></defs>
+        <g id="ticks"></g>
+        <path id="arcBg" fill="none" stroke="#16201b" stroke-width="22" stroke-linecap="round"/>
+        <path id="arcVal" fill="none" stroke="url(#gg)" stroke-width="22" stroke-linecap="round"/>
+        <line id="peak" stroke="#ffb03b" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+      <div class="gval"><b id="boost">–</b><span>bar turbodruk</span></div>
+      <div class="gsub"><span>piek <em id="peakTxt">–</em></span><span><em id="rpm">–</em> tpm</span></div>
+    </div>
+    <div class="tiles" id="tiles"></div>
+  </div>
+  <div class="meta" id="meta"><span>Niet verbonden</span></div>
+</section>
+
+<style>
+.codes h2,.set h2{font-size:20px;margin:6px 0 10px}
+.codelist{display:grid;gap:8px;margin:12px 0}
+.code{display:flex;gap:14px;align-items:baseline;background:var(--panel);border-radius:12px;padding:12px 14px;box-shadow:inset 0 0 0 1px var(--line)}
+.code b{font-family:var(--mono);font-size:24px;color:var(--warn);font-weight:400;flex:none}
+.code span{color:var(--mut);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.note{color:var(--mut);font-size:14px;max-width:62ch}
+.empty{color:var(--sid);font-family:var(--mono);padding:12px 0}
+</style>
+<section id="tab-codes" class="codes hide">
+  <h2>Storingscodes</h2>
+  <div class="row">
+    <button class="pri" id="btnRead">Codes uitlezen</button>
+    <button class="sec" id="btnSend" disabled>Naar onderhoudslog</button>
+  </div>
+  <div class="codelist" id="codelist"><p class="note">Nog niet uitgelezen. Verbind eerst met de adapter (contact aan).</p></div>
+  <p class="note">Dit dashboard leest alleen uit en wist geen codes. Zoek een code op via bijvoorbeeld "P0420 Saab 9-3" of vraag het Claude. Een brandend motorstoringslampje met vermogensverlies: rustig rijden en laten nakijken.</p>
+</section>
+
+<style>
+.field{display:grid;gap:4px;margin:12px 0;max-width:560px}
+.field label{font-weight:700;font-size:14px}
+.field input{min-height:46px;font-size:16px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}
+.field small{color:var(--mut)}
+.log{font:12px/1.5 var(--mono);background:var(--panel);border-radius:10px;padding:10px 12px;max-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--mut);box-shadow:inset 0 0 0 1px var(--line)}
+</style>
+<section id="tab-set" class="set hide">
+  <h2>Koppeling met je Google Sheet</h2>
+  <p class="note">Optioneel. Hiermee gaan uitgelezen storingscodes naar het tabblad "Onderhoud" van Saab_Verbruik. Deze gegevens blijven alleen op deze telefoon staan.</p>
+  <div class="field"><label for="url">Web-app-adres van het script</label><input id="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"><small>Eindigt op /exec</small></div>
+  <div class="field"><label for="tok">Geheime code</label><input id="tok" type="password" autocomplete="off"></div>
+  <div class="row"><button class="pri" id="btnSave">Opslaan</button><button class="sec" id="btnTest">Test koppeling</button></div>
+  <h2 style="margin-top:26px">Waarschuwingsgrenzen</h2>
+  <div class="field"><label for="tCool">Koelvloeistof (°C)</label><input id="tCool" type="number" inputmode="numeric"></div>
+  <div class="field"><label for="tIat">Inlaatlucht (°C)</label><input id="tIat" type="number" inputmode="numeric"></div>
+  <div class="row"><button class="sec" id="btnSaveT">Grenzen opslaan</button></div>
+  <h2 style="margin-top:26px">Logboek</h2>
+  <div class="log" id="log"></div>
+</section>
+</main>
+
+<script>
+{
+// ---------- helpers ----------
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('saab.'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('saab.'+k,JSON.stringify(v))}catch(e){}}};
+const logEl=$('log');
+function log(m){const t=new Date().toLocaleTimeString('nl-NL');logEl.textContent=(`[${t}] ${m}\n`+logEl.textContent).slice(0,8000);}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+// ---------- tabs ----------
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b));
+  for(const t of ['live','codes','set'])$('tab-'+t).classList.toggle('hide',t!==b.dataset.tab);
+}));
+
+// ---------- instellingen ----------
+const lim={cool:store.get('tCool',105),iat:store.get('tIat',55)};
+$('url').value=store.get('url','');$('tok').value=store.get('tok','');
+$('tCool').value=lim.cool;$('tIat').value=lim.iat;
+$('btnSave').addEventListener('click',()=>{store.set('url',$('url').value.trim());store.set('tok',$('tok').value.trim());log('Koppeling opgeslagen.');flash('Koppeling opgeslagen.','amber');});
+$('btnSaveT').addEventListener('click',()=>{lim.cool=+$('tCool').value||105;lim.iat=+$('tIat').value||55;store.set('tCool',lim.cool);store.set('tIat',lim.iat);flash('Grenzen opgeslagen.','amber');});
+$('btnTest').addEventListener('click',async()=>{const r=await sendSheet({type:'ping'});flash(r.ok?'Koppeling werkt.':'Koppeling mislukt: '+r.msg,r.ok?'amber':'');});
+
+// ---------- tegels ----------
+const T=[
+  {k:'cool',l:'Koelvloeistof',u:'°C',min:40,max:120},
+  {k:'iat',l:'Inlaatlucht',u:'°C',min:0,max:80},
+  {k:'volt',l:'Accuspanning',u:'V',min:11,max:15,d:1},
+  {k:'speed',l:'Snelheid',u:'km/u',min:0,max:240},
+  {k:'thr',l:'Gaspedaal',u:'%',min:0,max:100},
+  {k:'load',l:'Motorbelasting',u:'%',min:0,max:100}];
+$('tiles').innerHTML=T.map(t=>`<div class="tile na" id="t-${t.k}"><div class="l">${t.l}</div><div class="v"><span>–</span><small>${t.u}</small></div><div class="bar"><i></i></div></div>`).join('');
+const val={};
+function setVal(k,v){
+  val[k]=v;const t=T.find(x=>x.k===k);if(!t)return;
+  const el=$('t-'+k);el.classList.remove('na','warn','bad');
+  if(v==null||isNaN(v)){el.classList.add('na');el.querySelector('span').textContent='–';return;}
+  el.querySelector('span').textContent=v.toFixed(t.d||0).replace('.',',');
+  el.querySelector('i').style.width=Math.max(0,Math.min(100,(v-t.min)/(t.max-t.min)*100))+'%';
+  if(k==='cool'&&v>=lim.cool)el.classList.add(v>=lim.cool+5?'bad':'warn');
+  if(k==='iat'&&v>=lim.iat)el.classList.add('warn');
+  if(k==='volt'&&(v<12||(val.rpm>600&&v<13)))el.classList.add('warn');
+  checkAlerts();
+}
+
+// ---------- boostmeter ----------
+const G={min:-1,max:1.6,cx:200,cy:178,r:138,a0:-225,a1:45};
+function pt(a,r){const rad=a*Math.PI/180;return [G.cx+r*Math.cos(rad),G.cy+r*Math.sin(rad)];}
+function arc(a0,a1,r){const [x0,y0]=pt(a0,r),[x1,y1]=pt(a1,r);return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 ${a1-a0>180?1:0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`;}
+const ang=b=>G.a0+(Math.max(G.min,Math.min(G.max,b))-G.min)/(G.max-G.min)*(G.a1-G.a0);
+$('arcBg').setAttribute('d',arc(G.a0,G.a1,G.r));
+let tk='';for(let k=-10;k<=16;k+=1){const b=k/10,major=k%5===0,a=ang(b),[x0,y0]=pt(a,G.r+15),[x1,y1]=pt(a,G.r+(major?27:20));tk+=`<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${major?'#5d7166':'#2f3c35'}" stroke-width="${major?3:2}"/>`;
+  if(major){const [tx,ty]=pt(a,G.r+42);tk+=`<text x="${tx.toFixed(1)}" y="${(ty+5).toFixed(1)}" fill="#8a9a91" font-size="15" font-family="Share Tech Mono,monospace" text-anchor="middle">${String(b).replace('.',',')}</text>`;}}
+$('ticks').innerHTML=tk;
+let peak=null,shown=G.min;
+function setBoost(b){
+  val.boost=b;$('boost').textContent=b==null?'–':(b>=0?'+':'')+b.toFixed(2).replace('.',',');
+  if(b==null){$('arcVal').setAttribute('d','');return;}
+  shown=b;const a=ang(b);$('arcVal').setAttribute('d',a-G.a0<0.5?'':arc(G.a0,a,G.r));
+  if(peak==null||b>peak)peak=b;
+  const pa=ang(peak),[x0,y0]=pt(pa,G.r-16),[x1,y1]=pt(pa,G.r+16);
+  const p=$('peak');p.setAttribute('x1',x0);p.setAttribute('y1',y0);p.setAttribute('x2',x1);p.setAttribute('y2',y1);
+  $('peakTxt').textContent=(peak>=0?'+':'')+peak.toFixed(2).replace('.',',')+' bar';
+}
+$('gauge').addEventListener('click',()=>{peak=null;if(val.boost!=null)setBoost(val.boost);});
+function setRpm(r){val.rpm=r;$('rpm').textContent=r==null?'–':Math.round(r/10)*10;}
+
+// ---------- meldingen ----------
+const alertEl=$('alert');let flashT=0;
+function flash(msg,cls){alertEl.textContent=msg;alertEl.className='alert show '+(cls||'');flashT=Date.now()+3500;}
+function checkAlerts(){
+  if(Date.now()<flashT)return;
+  let m='',cls='';
+  if(val.cool>=lim.cool+5){m='Koelvloeistof '+val.cool+' °C. Veilig stoppen en de motor stationair laten afkoelen.';}
+  else if(val.cool>=lim.cool){m='Koelvloeistof loopt op ('+val.cool+' °C). Rustig rijden.';cls='amber';}
+  else if(val.rpm>600&&val.volt<12.8&&val.volt>0){m='Accuspanning laag bij draaiende motor ('+val.volt.toFixed(1)+' V). Dynamo of multiriem?';cls='amber';}
+  else if(val.iat>=lim.iat){m='Inlaatlucht warm ('+val.iat+' °C). Minder vermogen en meer kans op pingelen.';cls='amber';}
+  alertEl.textContent=m;alertEl.className='alert'+(m?' show '+cls:'');
+}
+
+// ---------- wake lock ----------
+let wl=null;
+async function keepAwake(on){try{if(on&&!wl&&navigator.wakeLock){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null);}else if(!on&&wl){await wl.release();wl=null;}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(state==='on'||state==='demo'))keepAwake(true);});
+
+// ---------- status ----------
+let state='off';
+function setState(s,txt){
+  state=s;$('dot').className='dot '+({on:'on',demo:'demo',busy:'busy'}[s]||'');
+  $('btnConn').textContent=s==='on'||s==='busy'?'Verbreek':'Verbind';
+  $('btnDemo').setAttribute('aria-pressed',s==='demo');$('btnDemo').textContent=s==='demo'?'Stop demo':'Demo';
+  if(txt)$('meta').innerHTML=`<span>${esc(txt)}</span>`;
+  keepAwake(s==='on'||s==='demo');
+}
+
+// ---------- demo ----------
+let demoT=null;
+function startDemo(){
+  stopAll();setState('demo','Demo-modus: verzonnen waarden om het scherm te bekijken.');
+  let t=0,c=62;
+  demoT=setInterval(()=>{t+=.1;const pull=(Math.sin(t*.45)+1)/2;const th=Math.max(0,Math.min(100,pull*110-10));
+    const rpm=900+th*45+Math.sin(t*3)*60;const b=-0.65+th/100*1.95+Math.sin(t*7)*.03;
+    c=Math.min(97,c+.05);setRpm(rpm);setBoost(Math.min(1.35,b));
+    setVal('cool',Math.round(c));setVal('iat',Math.round(24+th*.18));setVal('volt',13.9+Math.sin(t)*.1);
+    setVal('speed',Math.round(40+pull*90));setVal('thr',Math.round(th));setVal('load',Math.round(20+th*.75));},100);
+}
+$('btnDemo').addEventListener('click',()=>state==='demo'?stopAll():startDemo());
+
+// ---------- Bluetooth / ELM327 ----------
+const SERVICES=[0xfff0,0xffe0,0x18f0,'e7810a71-73ae-499d-8c15-faa9aef0c3f2'];
+let loopP=null,dev=null,wr=null,buf='',waiter=null,running=false,isCan=true,supported=new Set(),baro=101;
+function cmd(c,ms=1500){
+  return new Promise(res=>{
+    waiter=res;buf='';
+    const data=new TextEncoder().encode(c+'\r');
+    (wr.properties.writeWithoutResponse?wr.writeValueWithoutResponse(data):wr.writeValue(data)).catch(e=>{log('Schrijffout: '+e.message);res('');});
+    setTimeout(()=>{if(waiter===res){waiter=null;res(buf.trim());}},ms);
+  });
+}
+function onData(ev){buf+=new TextDecoder().decode(ev.target.value);if(buf.includes('>')&&waiter){const r=buf.replace(/>/g,'').trim();buf='';const w=waiter;waiter=null;w(r);}}
+function hexOf(r){return r.split(/[\r\n]+/).map(s=>s.trim().toUpperCase()).filter(s=>s&&!/^[0-9A-F]{3}$/.test(s)&&!/SEARCHING|BUS INIT|STOPPED/.test(s)).map(s=>s.replace(/^\d:/,'').replace(/[^0-9A-F]/g,'')).join('');}
+function pidBytes(r,pid){const h=hexOf(r);const i=h.indexOf('41'+pid);if(i<0)return null;const out=[];for(let j=i+4;j+1<h.length;j+=2)out.push(parseInt(h.slice(j,j+2),16));return out;}
+
+async function connect(){
+  if(!navigator.bluetooth){flash('Web Bluetooth ontbreekt. Open deze pagina in Chrome.');return;}
+  stopAll();setState('busy','Adapter zoeken…');
+  try{
+    dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:SERVICES});
+    dev.addEventListener('gattserverdisconnected',()=>{if(state!=='off'){running=false;setState('off','Verbinding verbroken. Tik op Verbind.');log('Verbinding verbroken.');}});
+    setState('busy','Verbinden met '+(dev.name||'adapter')+'…');
+    const srv=await dev.gatt.connect();let nt=null;wr=null;
+    for(const s of await srv.getPrimaryServices())for(const c of await s.getCharacteristics()){const p=c.properties;if(!nt&&(p.notify||p.indicate))nt=c;if(!wr&&(p.write||p.writeWithoutResponse))wr=c;}
+    if(!nt||!wr)throw new Error('Geen OBD-service gevonden op dit apparaat.');
+    await nt.startNotifications();nt.addEventListener('characteristicvaluechanged',onData);
+    log('Verbonden met '+(dev.name||'?')+' ('+nt.service.uuid+')');
+    const id=await cmd('ATZ',4000);log('Adapter: '+id.replace(/\s+/g,' '));
+    for(const c of ['ATE0','ATL0','ATS0','ATH0','ATAT1','ATSP0'])await cmd(c);
+    setState('busy','Contact maken met de motorcomputer…');
+    const r0=await cmd('0100',8000);const b0=pidBytes(r0,'00');
+    if(!b0){throw new Error('Geen antwoord van de auto ('+(r0||'leeg')+'). Staat het contact aan?');}
+    const dp=(await cmd('ATDPN')).replace(/[^0-9A-F]/gi,'');isCan=/[6-9AB]$/i.test(dp);
+    supported=new Set();const add=(bytes,base)=>bytes&&bytes.slice(0,4).forEach((by,i)=>{for(let k=0;k<8;k++)if(by&(0x80>>k))supported.add(base+i*8+k+1);});
+    add(b0,0);if(supported.has(0x20))add(pidBytes(await cmd('0120'),'20'),0x20);if(supported.has(0x40))add(pidBytes(await cmd('0140'),'40'),0x40);
+    log('Protocol '+dp+', '+supported.size+' PIDs ondersteund.');
+    if(supported.has(0x33)){const b=pidBytes(await cmd('0133'),'33');if(b)baro=b[0];}
+    setState('on',(dev.name||'Adapter')+' · protocol '+dp+' · luchtdruk '+baro+' kPa');
+    running=true;loopP=loop();
+  }catch(e){
+    const cancelled=e.name==='NotFoundError';setState('off',cancelled?'Niet verbonden':'Mislukt: '+e.message);
+    if(!cancelled){log(e.name+': '+e.message);flash('Verbinden mislukt: '+e.message);}
+    try{dev&&dev.gatt.connected&&dev.gatt.disconnect();}catch(x){}
+  }
+}
+const SLOW=[['05',b=>setVal('cool',b[0]-40)],['0F',b=>setVal('iat',b[0]-40)],['0D',b=>setVal('speed',b[0])],['11',b=>setVal('thr',Math.round(b[0]*100/255))],['04',b=>setVal('load',Math.round(b[0]*100/255))],['42',b=>setVal('volt',(b[0]*256+b[1])/1000)]];
+async function loop(){
+  let i=0,n=0,t0=performance.now();
+  while(running&&dev&&dev.gatt.connected){
+    if(supported.has(0x0B)){const b=pidBytes(await cmd('010B'),'0B');if(b)setBoost((b[0]-baro)/100);}
+    if(supported.has(0x0C)){const b=pidBytes(await cmd('010C'),'0C');if(b&&b.length>1)setRpm((b[0]*256+b[1])/4);}
+    const [pid,fn]=SLOW[i++%SLOW.length];
+    if(supported.has(parseInt(pid,16))){const b=pidBytes(await cmd('01'+pid),pid);if(b&&b.length)fn(b);}
+    else if(pid==='42'){const r=await cmd('ATRV');const v=parseFloat(r.replace(',','.'));if(!isNaN(v))setVal('volt',v);}
+    if(++n%20===0){const hz=n/((performance.now()-t0)/1000);$('meta').innerHTML=`<span>${esc(dev.name||'Adapter')}</span><span>turbodruk ${hz.toFixed(1)}× per sec</span><span>luchtdruk ${baro} kPa</span>`;}
+  }
+}
+function stopAll(){
+  running=false;clearInterval(demoT);demoT=null;
+  try{dev&&dev.gatt.connected&&dev.gatt.disconnect();}catch(e){}
+  setState('off','Niet verbonden');setBoost(null);setRpm(null);T.forEach(t=>setVal(t.k,null));peak=null;$('peakTxt').textContent='–';checkAlerts();
+}
+$('btnConn').addEventListener('click',()=>state==='on'||state==='busy'?stopAll():connect());
+
+// ---------- storingscodes ----------
+let lastCodes=[];
+function dtcs(r,mode){
+  let h=hexOf(r);const i=h.indexOf(mode);if(i<0)return [];h=h.slice(i+2);
+  if(isCan)h=h.slice(2,2+parseInt(h.slice(0,2),16)*4);
+  const out=[];for(let j=0;j+3<h.length;j+=4){const w=h.slice(j,j+4);if(w==='0000')continue;const n=parseInt(w,16);out.push('PCBU'[n>>14]+(((n>>12)&3).toString())+w.slice(1));}
+  return out;
+}
+$('btnRead').addEventListener('click',async()=>{
+  const list=$('codelist');
+  if(state==='demo'){lastCodes=[{c:'P0171',t:'opgeslagen'}];}
+  else if(state!=='on'){list.innerHTML='<p class="note">Verbind eerst met de adapter (contact aan).</p>';return;}
+  else{
+    running=false;await loopP;
+    list.innerHTML='<p class="empty">Uitlezen…</p>';
+    const s=dtcs(await cmd('03',5000),'43'),p=dtcs(await cmd('07',5000),'47');
+    lastCodes=[...s.map(c=>({c,t:'opgeslagen'})),...p.filter(c=>!s.includes(c)).map(c=>({c,t:'in afwachting'}))];
+    log('Codes: '+(lastCodes.map(x=>x.c).join(', ')||'geen'));
+    running=true;loopP=loop();
+  }
+  list.innerHTML=lastCodes.length?lastCodes.map(x=>`<div class="code"><b>${esc(x.c)}</b><span>${esc(x.t)}${state==='demo'?' · demowaarde':''}</span></div>`).join(''):'<p class="empty">Geen storingscodes. Alles in orde.</p>';
+  $('btnSend').disabled=state==='demo'||!store.get('url','');
+});
+$('btnSend').addEventListener('click',async()=>{
+  const r=await sendSheet({type:'dtc',codes:lastCodes.map(x=>x.c+(x.t==='opgeslagen'?'':' ('+x.t+')'))});
+  flash(r.ok?'Toegevoegd aan het onderhoudslog.':'Versturen mislukt: '+r.msg,r.ok?'amber':'');
+});
+async function sendSheet(body){
+  const url=store.get('url',''),token=store.get('tok','');
+  if(!url)return {ok:false,msg:'nog geen koppeling ingesteld'};
+  try{const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,token})});
+    const j=await res.json();log('Sheet: '+JSON.stringify(j));return j.ok?{ok:true}:{ok:false,msg:j.error||'onbekend'};}
+  catch(e){log('Sheet-fout: '+e.message);return {ok:false,msg:e.message};}
+}
+
+setState('off','Niet verbonden. Tik op Verbind (contact aan) of bekijk de Demo.');
+log('Klaar. Web Bluetooth: '+(navigator.bluetooth?'ja':'nee'));
+}
+</script>
+</body>
+</html>
