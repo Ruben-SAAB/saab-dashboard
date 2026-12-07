@@ -343,6 +343,7 @@ async function sendSheet(body){
 }
 
 setState('off','Niet verbonden. Tik op Verbind (contact aan) of bekijk de Demo.');
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(()=>log('Offline-modus actief.')).catch(e=>log('Offline-modus niet beschikbaar: '+e.message));
 log('Klaar. Web Bluetooth: '+(navigator.bluetooth?'ja':'nee'));
 }
 </script>
