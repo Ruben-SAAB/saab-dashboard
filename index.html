@@ -12,7 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
 /* Saab 9-3 live OBD-dashboard. Stijl: groen fosfor-display (SID) met vallende hex-code op de achtergrond. */
-:root{--bg:#000;--panel:rgba(2,14,6,.86);--line:#14502a;--sid:#6bff8a;--sid2:#2fd35a;--ink:#c4ffd2;--mut:#55a86c;--warn:#ffb03b;--bad:#ff5f4f;--mono:"Share Tech Mono",ui-monospace,monospace;--glow:0 0 8px rgba(107,255,138,.45)}
+:root{--bg:#000;--panel:rgba(2,14,6,.93);--line:#1d6a37;--sid:#8dffa3;--sid2:#3cf06a;--ink:#d6ffe0;--mut:#78d792;--warn:#ffb03b;--bad:#ff5f4f;--mono:"Share Tech Mono",ui-monospace,monospace;--glow:0 0 10px rgba(141,255,163,.55)}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bg)}
 html,body{margin:0;color:var(--ink);font:16px/1.45 var(--mono);letter-spacing:.2px;overflow-x:clip;-webkit-tap-highlight-color:transparent}
@@ -24,7 +24,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--warn);outline-o
 .hide{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #rain{position:fixed;inset:0;width:100%;height:100%;z-index:-1;opacity:.4;pointer-events:none}
-body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px)}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;background:repeating-linear-gradient(0deg,rgba(0,0,0,.12) 0 1px,transparent 1px 3px)}
 h2{font-weight:400;color:var(--sid);text-shadow:var(--glow)}
 
 /* bovenbalk */
@@ -60,11 +60,12 @@ main{padding:12px 14px 28px;max-width:1100px;margin:0 auto}
 .gval span{font-size:15px;color:var(--mut)}
 .gsub{display:flex;justify-content:space-between;width:100%;max-width:440px;font-family:var(--mono);color:var(--mut);font-size:15px;margin-top:2px;padding:0 8px}
 .gsub em{font-style:normal;color:var(--sid)}
-.gsub{align-items:baseline}.gsub .spd{font-size:1.35em}.gsub .spd em{text-shadow:var(--glow)}
+.gsub{align-items:baseline}.gsub .spd{font-size:1.6em;line-height:1}.gsub span:last-child em{font-size:1.2em}.gsub .spd em{text-shadow:var(--glow)}
 .tile.emb{display:flex;align-items:center;justify-content:center;padding:6px}.tile.emb img,.tile.emb svg{max-width:100%;max-height:64px;object-fit:contain;filter:drop-shadow(0 0 6px rgba(107,255,138,.45))}
 .tiles{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
 .tile{background:var(--panel);border-radius:12px;box-shadow:inset 0 0 0 1px var(--line),inset 0 0 18px rgba(47,211,90,.05);padding:12px 14px}
 .tile.wide{grid-column:1/-1}
+#t-oil{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:end}#t-oil .l,#t-oil .bar{grid-column:1/-1}#t-oil .s{align-self:center;margin:0}
 .tile .s{font-size:13px;margin-top:2px;color:var(--mut);min-height:1.4em}
 .tile .l{font-size:13px;color:var(--mut)}
 .tile .v{font-family:var(--mono);font-size:clamp(30px,8vw,40px);line-height:1.1;color:var(--sid);white-space:nowrap;text-shadow:var(--glow)}
@@ -80,10 +81,10 @@ main{padding:12px 14px 28px;max-width:1100px;margin:0 auto}
   main{padding:8px 10px 6px}
   .live{gap:8px}.card{padding:6px 8px}
   .gauge svg{width:auto;max-width:100%;height:clamp(150px,calc(100dvh - 548px),330px)}
-  .gsub{max-width:340px;font-size:14px;margin-top:0}
-  .tiles{gap:8px}.tile{padding:8px 12px}.tile .l{font-size:12.5px}
-  .tile .v{font-size:clamp(26px,8vw,32px)}.tile .v small{font-size:13px}
-  .tile .s{font-size:12.5px;min-height:1.45em}.bar{margin-top:6px;height:3px}
+  .gsub{max-width:380px;font-size:14px;margin-top:0;white-space:nowrap;gap:8px}
+  .tiles{gap:8px}.tile{padding:6px 12px}.tile .l{font-size:13.5px;color:var(--ink)}
+  .tile .v{font-size:clamp(30px,9.6vw,38px);line-height:1.05}.tile .v small{font-size:15px}
+  .tile .s{font-size:13.5px;min-height:1.45em}.bar{margin-top:4px;height:4px}
   .meta{margin-top:6px;font-size:12px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden}.meta span{overflow:hidden;text-overflow:ellipsis}
 }
 </style>
@@ -112,16 +113,16 @@ main{padding:12px 14px 28px;max-width:1100px;margin:0 auto}
         <circle cx="200" cy="205" r="192" fill="url(#face)" stroke="#14502a" stroke-width="2"/>
         <circle cx="200" cy="205" r="184" fill="none" stroke="#0b2614" stroke-width="6"/>
         <g id="segs"></g>
-        <text x="200" y="160" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="18" letter-spacing="3" fill="#3f8a56">TURBO</text>
+        <text x="200" y="160" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="18" letter-spacing="3" fill="#4f9a66">TURBO</text>
         <g id="glab"></g>
         <polygon id="peak" points="0,0 0,0 0,0" fill="#ffb03b"/>
         <g id="needle"><polygon id="ndlp" points="196,205 204,205 200,60" fill="url(#ndl)" style="filter:drop-shadow(0 0 5px rgba(107,255,138,.7))"/></g>
         <circle cx="200" cy="205" r="17" fill="#020a05" stroke="#2fd35a" stroke-width="2.5"/>
         <circle cx="200" cy="205" r="6" fill="#6bff8a"/>
-        <text id="boost" x="200" y="268" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="46" fill="#6bff8a" style="filter:drop-shadow(0 0 6px rgba(107,255,138,.55))">–</text>
-        <text x="200" y="291" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="14" fill="#55a86c">bar · onderdruk ← 0 → turbodruk</text>
+        <text id="boost" x="200" y="272" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="60" fill="#8dffa3" style="filter:drop-shadow(0 0 8px rgba(141,255,163,.7))">–</text>
+        <text x="200" y="295" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="16" fill="#78d792">bar</text>
       </svg>
-      <div class="gsub"><span>piek <em id="peakTxt">–</em></span><span class="spd"><em id="spd">–</em> km/u</span><span><em id="rpm">–</em> tpm</span></div>
+      <div class="gsub"><span>max <em id="peakTxt">–</em></span><span class="spd"><em id="spd">–</em> km/u</span><span><em id="rpm">–</em> tpm</span></div>
     </div>
     <div class="tiles" id="tiles"></div>
   </div>
@@ -234,12 +235,12 @@ function pt(a,r){const rad=a*Math.PI/180;return [G.cx+r*Math.cos(rad),G.cy+r*Mat
 const ang=b=>G.a0+(Math.max(G.min,Math.min(G.max,b))-G.min)/(G.max-G.min)*(G.a1-G.a0);
 const SEG=[];for(let k=-10;k<=16;k++)SEG.push(k/10);
 $('segs').innerHTML=SEG.map((b,i)=>{
-  const a=ang(b),boost=b>0,len=boost?30:18,w=b<0?3.2:(b>=G.warn?8:5.5);
+  const a=ang(b),boost=b>0,len=boost?34:22,w=b<0?4.2:(b>=G.warn?9:7);
   const [x0,y0]=pt(a,G.r-len),[x1,y1]=pt(a,G.r);
   return `<line id="sg${i}" x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke-width="${w}" stroke-linecap="butt"/>`;}).join('');
-$('glab').innerHTML=[-1,-0.5,0,0.5,1,1.5].map(b=>{const whole=Number.isInteger(b),[x,y]=pt(ang(b),G.r-(b>0?50:38));return `<text x="${x.toFixed(1)}" y="${(y+6).toFixed(1)}" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="${whole?18:15}" fill="${b>=G.warn?'#c98a2e':(whole?'#6bc985':'#55a86c')}">${String(b).replace('.',',')}</text>`;}).join('');
+$('glab').innerHTML=[-1,-0.5,0,0.5,1,1.5].map(b=>{const whole=Number.isInteger(b),[x,y]=pt(ang(b),G.r-(b>0?50:38));return `<text x="${x.toFixed(1)}" y="${(y+6).toFixed(1)}" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="${whole?22:17}" fill="${b>=G.warn?'#e09a33':(whole?'#a6ffb8':'#78d792')}">${String(b).replace('.',',')}</text>`;}).join('');
 function paintSegs(b){SEG.forEach((v,i)=>{const on=b!=null&&v<=b+1e-6,hot=v>=G.warn;
-  $('sg'+i).setAttribute('stroke',on?(hot?'#ffb03b':(v<0?'#3fbf63':'#6bff8a')):(hot?'#4a2e0a':'#12361f'));});}
+  $('sg'+i).setAttribute('stroke',on?(hot?'#ffb03b':(v<0?'#4fe878':'#9dffb0')):(hot?'#4a2e0a':'#103019'));});}
 paintSegs(null);
 let peak=null,nAng=G.a0;
 function setNeedle(a){nAng=a;$('needle').setAttribute('transform',`rotate(${(a+90).toFixed(2)} ${G.cx} ${G.cy})`);}
@@ -446,8 +447,8 @@ async function sendSheet(body){
 
 // Live-scherm passend maken: turbometer krijgt de ruimte die overblijft (geen scrollen op de telefoon)
 function fitLive(){const sv=$('gsvg');if(innerWidth>600||$('tab-live').classList.contains('hide')){sv.style.height='';return;}
-  sv.style.height='330px';const over=document.documentElement.scrollHeight-innerHeight;
-  sv.style.height=Math.max(150,Math.min(330,330-over-2))+'px';}
+  sv.style.height='420px';const over=document.documentElement.scrollHeight-innerHeight;
+  sv.style.height=Math.max(150,Math.min(420,420-over-2))+'px';}
 addEventListener('resize',fitLive);document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',fitLive));
 if(document.fonts)document.fonts.ready.then(fitLive);setTimeout(fitLive,50);
 setState('off','Niet verbonden. Tik op Verbind (contact aan) of bekijk de Demo.');
