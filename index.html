@@ -60,6 +60,8 @@ main{padding:12px 14px 28px;max-width:1100px;margin:0 auto}
 .gval span{font-size:15px;color:var(--mut)}
 .gsub{display:flex;justify-content:space-between;width:100%;max-width:440px;font-family:var(--mono);color:var(--mut);font-size:15px;margin-top:2px;padding:0 8px}
 .gsub em{font-style:normal;color:var(--sid)}
+.gsub{align-items:baseline}.gsub .spd{font-size:1.35em}.gsub .spd em{text-shadow:var(--glow)}
+.tile.emb{display:flex;align-items:center;justify-content:center;padding:6px}.tile.emb img,.tile.emb svg{max-width:100%;max-height:64px;object-fit:contain;filter:drop-shadow(0 0 6px rgba(107,255,138,.45))}
 .tiles{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
 .tile{background:var(--panel);border-radius:12px;box-shadow:inset 0 0 0 1px var(--line),inset 0 0 18px rgba(47,211,90,.05);padding:12px 14px}
 .tile.wide{grid-column:1/-1}
@@ -81,7 +83,7 @@ main{padding:12px 14px 28px;max-width:1100px;margin:0 auto}
   .gsub{max-width:340px;font-size:14px;margin-top:0}
   .tiles{gap:8px}.tile{padding:8px 12px}.tile .l{font-size:12.5px}
   .tile .v{font-size:clamp(26px,8vw,32px)}.tile .v small{font-size:13px}
-  .tile .s{font-size:12.5px;min-height:0}.bar{margin-top:6px;height:3px}
+  .tile .s{font-size:12.5px;min-height:1.45em}.bar{margin-top:6px;height:3px}
   .meta{margin-top:6px;font-size:12px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden}.meta span{overflow:hidden;text-overflow:ellipsis}
 }
 </style>
@@ -119,7 +121,7 @@ main{padding:12px 14px 28px;max-width:1100px;margin:0 auto}
         <text id="boost" x="200" y="268" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="46" fill="#6bff8a" style="filter:drop-shadow(0 0 6px rgba(107,255,138,.55))">–</text>
         <text x="200" y="291" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="14" fill="#55a86c">bar · onderdruk ← 0 → turbodruk</text>
       </svg>
-      <div class="gsub"><span>piek <em id="peakTxt">–</em></span><span><em id="rpm">–</em> tpm</span></div>
+      <div class="gsub"><span>piek <em id="peakTxt">–</em></span><span class="spd"><em id="spd">–</em> km/u</span><span><em id="rpm">–</em> tpm</span></div>
     </div>
     <div class="tiles" id="tiles"></div>
   </div>
@@ -205,13 +207,15 @@ const T=[
   {k:'cool',l:'Koelvloeistof',u:'°C',min:40,max:120},
   {k:'iat',l:'Inlaatlucht',u:'°C',min:0,max:80},
   {k:'volt',l:'Accuspanning',u:'V',min:11,max:15,d:1},
-  {k:'speed',l:'Snelheid',u:'km/u',min:0,max:240},
+  {k:'emb'},
   {k:'thr',l:'Gaspedaal',u:'%',min:0,max:100},
   {k:'load',l:'Motorbelasting',u:'%',min:0,max:100},
   {k:'oil',l:'Olie (schatting)',u:'°C',min:20,max:110,wide:1}];
-$('tiles').innerHTML=T.map(t=>`<div class="tile na${t.wide?' wide':''}" id="t-${t.k}"><div class="l">${t.l}</div><div class="v"><span>–</span><small>${t.u}</small></div>${t.wide?'<div class="s" id="oilS"></div>':''}<div class="bar"><i></i></div></div>`).join('');
+$('tiles').innerHTML=T.map(t=>t.k==='emb'?'<div class="tile emb" id="t-emb"></div>':`<div class="tile na${t.wide?' wide':''}" id="t-${t.k}"><div class="l">${t.l}</div><div class="v"><span>–</span><small>${t.u}</small></div>${t.wide?'<div class="s" id="oilS"></div>':''}<div class="bar"><i></i></div></div>`).join('');
 const val={};
 function setVal(k,v){
+  if(k==='speed'){val.speed=v;$('spd').textContent=v==null||isNaN(v)?'–':Math.round(v);return;}
+  if(k==='emb')return;
   val[k]=v;const t=T.find(x=>x.k===k);if(!t)return;
   const el=$('t-'+k);el.classList.remove('na','warn','bad');
   if(v==null||isNaN(v)){el.classList.add('na');el.querySelector('span').textContent='–';return;}
@@ -233,7 +237,7 @@ $('segs').innerHTML=SEG.map((b,i)=>{
   const a=ang(b),boost=b>0,len=boost?30:18,w=b<0?3.2:(b>=G.warn?8:5.5);
   const [x0,y0]=pt(a,G.r-len),[x1,y1]=pt(a,G.r);
   return `<line id="sg${i}" x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke-width="${w}" stroke-linecap="butt"/>`;}).join('');
-$('glab').innerHTML=[[-1,'-1'],[0,'0'],[1,'1']].map(([b,t])=>{const [x,y]=pt(ang(b),G.r-48);return `<text x="${x.toFixed(1)}" y="${(y+6).toFixed(1)}" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="17" fill="#55a86c">${t}</text>`;}).join('');
+$('glab').innerHTML=[-1,-0.5,0,0.5,1,1.5].map(b=>{const whole=Number.isInteger(b),[x,y]=pt(ang(b),G.r-(b>0?50:38));return `<text x="${x.toFixed(1)}" y="${(y+6).toFixed(1)}" text-anchor="middle" font-family="Share Tech Mono,monospace" font-size="${whole?18:15}" fill="${b>=G.warn?'#c98a2e':(whole?'#6bc985':'#55a86c')}">${String(b).replace('.',',')}</text>`;}).join('');
 function paintSegs(b){SEG.forEach((v,i)=>{const on=b!=null&&v<=b+1e-6,hot=v>=G.warn;
   $('sg'+i).setAttribute('stroke',on?(hot?'#ffb03b':(v<0?'#3fbf63':'#6bff8a')):(hot?'#4a2e0a':'#12361f'));});}
 paintSegs(null);
@@ -274,8 +278,8 @@ function oilStart(){clearInterval(oilT);oil=null;oilT=setInterval(oilTick,1000);
 function oilStop(){clearInterval(oilT);oilT=null;oil=null;const st=$('oilS');if(st)st.textContent='';}
 
 // ---------- eigen embleem (alleen lokaal) ----------
-function showEmblem(){const d=store.get('emblem','');const img=$('emblemImg'),pv=$('emblemPrev');
-  img.classList.toggle('hide',!d);$('emblemSvg').classList.toggle('hide',!!d);pv.classList.toggle('hide',!d);if(d){img.src=d;pv.src=d;}}
+function showEmblem(){const d=store.get('emblem','');const tb=$('t-emb');if(tb){tb.innerHTML=d?'<img alt="">':$('emblemSvg').outerHTML.replace('id="emblemSvg" ','').replace(' class="hide"','');if(d)tb.firstChild.src=d;}const img=$('emblemImg'),pv=$('emblemPrev');
+  img.classList.toggle('hide',!d);setTimeout(()=>typeof fitLive==='function'&&fitLive(),60);$('emblemSvg').classList.toggle('hide',!!d);pv.classList.toggle('hide',!d);if(d){img.src=d;pv.src=d;}}
 $('emblemFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const im=new Image();
   im.onload=()=>{const n=160,c=document.createElement('canvas');const k=Math.min(n/im.width,n/im.height,1);c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
     c.getContext('2d').drawImage(im,0,0,c.width,c.height);store.set('emblem',c.toDataURL('image/png'));URL.revokeObjectURL(im.src);showEmblem();flash('Embleem opgeslagen op deze telefoon.','amber');};
@@ -302,7 +306,7 @@ rainRun();
 
 // ---------- meldingen ----------
 const alertEl=$('alert');let flashT=0;
-function flash(msg,cls){alertEl.textContent=msg;alertEl.className='alert show '+(cls||'');flashT=Date.now()+3500;}
+function flash(msg,cls){alertEl.textContent=msg;alertEl.className='alert show '+(cls||'');flashT=Date.now()+3500;if(typeof fitLive==='function')fitLive();}
 function checkAlerts(){
   if(Date.now()<flashT)return;
   let m='',cls='';
@@ -310,7 +314,7 @@ function checkAlerts(){
   else if(val.cool>=lim.cool){m='Koelvloeistof loopt op ('+val.cool+' °C). Rustig rijden.';cls='amber';}
   else if(val.rpm>600&&val.volt<12.8&&val.volt>0){m='Accuspanning laag bij draaiende motor ('+val.volt.toFixed(1)+' V). Dynamo of multiriem?';cls='amber';}
   else if(val.iat>=lim.iat){m='Inlaatlucht warm ('+val.iat+' °C). Minder vermogen en meer kans op pingelen.';cls='amber';}
-  alertEl.textContent=m;alertEl.className='alert'+(m?' show '+cls:'');
+  alertEl.textContent=m;const was=alertEl.classList.contains('show');alertEl.className='alert'+(m?' show '+cls:'');if(was!==!!m&&typeof fitLive==='function')fitLive();
 }
 
 // ---------- wake lock ----------
@@ -401,7 +405,7 @@ async function loop(){
 function stopAll(){
   running=false;clearInterval(demoT);demoT=null;oilStop();
   try{dev&&dev.gatt.connected&&dev.gatt.disconnect();}catch(e){}
-  setState('off','Niet verbonden');setBoost(null);setRpm(null);T.forEach(t=>setVal(t.k,null));peak=null;$('peakTxt').textContent='–';checkAlerts();
+  setState('off','Niet verbonden');setBoost(null);setRpm(null);T.forEach(t=>setVal(t.k,null));setVal('speed',null);peak=null;$('peakTxt').textContent='–';checkAlerts();
 }
 $('btnConn').addEventListener('click',()=>state==='on'||state==='busy'?stopAll():connect());
 
@@ -440,6 +444,12 @@ async function sendSheet(body){
   catch(e){log('Sheet-fout: '+e.message);return {ok:false,msg:e.message};}
 }
 
+// Live-scherm passend maken: turbometer krijgt de ruimte die overblijft (geen scrollen op de telefoon)
+function fitLive(){const sv=$('gsvg');if(innerWidth>600||$('tab-live').classList.contains('hide')){sv.style.height='';return;}
+  sv.style.height='330px';const over=document.documentElement.scrollHeight-innerHeight;
+  sv.style.height=Math.max(150,Math.min(330,330-over-2))+'px';}
+addEventListener('resize',fitLive);document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',fitLive));
+if(document.fonts)document.fonts.ready.then(fitLive);setTimeout(fitLive,50);
 setState('off','Niet verbonden. Tik op Verbind (contact aan) of bekijk de Demo.');
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(()=>log('Offline-modus actief.')).catch(e=>log('Offline-modus niet beschikbaar: '+e.message));
 log('Klaar. Web Bluetooth: '+(navigator.bluetooth?'ja':'nee'));
