@@ -30,10 +30,10 @@ h2{font-weight:400;color:var(--sid);text-shadow:var(--glow)}
 /* bovenbalk */
 .top{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);background:rgba(0,0,0,.6)}
 .brand{font-size:18px;letter-spacing:2px;margin-right:auto;display:flex;align-items:center;gap:10px;color:var(--sid);text-shadow:var(--glow);white-space:nowrap}
-.brand svg{width:34px;height:34px;flex:none;filter:drop-shadow(0 0 4px rgba(107,255,138,.5))}
+.brand svg,.brand img{width:34px;height:34px;flex:none;filter:drop-shadow(0 0 4px rgba(107,255,138,.5))}.brand img{object-fit:contain}
 .brand small{display:block;font-size:11px;letter-spacing:1px;color:var(--mut);text-shadow:none;margin-top:-2px}
 .top button{white-space:nowrap;padding:0 12px}
-@media(max-width:460px){.brand{font-size:15px;letter-spacing:1px;gap:8px}.brand svg{width:28px;height:28px}.brand small{display:none}.top{gap:6px;padding:10px}.top button{font-size:14px;padding:0 10px}}
+@media(max-width:460px){.brand{font-size:15px;letter-spacing:1px;gap:8px}.brand svg,.brand img{width:28px;height:28px}.brand small{display:none}.top{gap:6px;padding:10px}.top button{font-size:14px;padding:0 10px}}
 .dot{width:10px;height:10px;border-radius:50%;background:#444;flex:none}
 .dot.on{background:var(--sid);box-shadow:0 0 8px var(--sid)}.dot.demo{background:var(--warn)}.dot.busy{background:var(--warn);animation:pulse 1s infinite}
 @keyframes pulse{50%{opacity:.3}}
@@ -76,7 +76,7 @@ main{padding:12px 14px 28px;max-width:1100px;margin:0 auto}
 <body>
 <canvas id="rain" aria-hidden="true"></canvas>
 <header class="top">
-  <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17.5" fill="none" stroke="#6bff8a" stroke-width="2"/><circle cx="20" cy="20" r="13.5" fill="none" stroke="#2fd35a" stroke-width="1" stroke-dasharray="2 2.6"/><g fill="#6bff8a"><path d="M20 20 L20 8 A12 12 0 0 1 27.5 10.6Z" opacity=".95"/><path d="M20 20 L31.4 16.3 A12 12 0 0 1 30.4 24.3Z" opacity=".75"/><path d="M20 20 L27 29.7 A12 12 0 0 1 19.4 32Z" opacity=".95"/><path d="M20 20 L8.6 23.7 A12 12 0 0 1 9.6 15.7Z" opacity=".75"/><path d="M20 20 L13 10.3 A12 12 0 0 1 20.6 8Z" opacity=".95"/></g><circle cx="20" cy="20" r="3.2" fill="#000" stroke="#6bff8a" stroke-width="1.5"/></svg><div><span class="dot" id="dot" style="display:inline-block;margin-right:6px;vertical-align:middle"></span>SAAB LIVE<small>9-3 · B207 · OBD-II</small></div></div>
+  <div class="brand"><img id="emblemImg" class="hide" alt=""><svg id="emblemSvg" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17.5" fill="none" stroke="#6bff8a" stroke-width="2"/><circle cx="20" cy="20" r="13.5" fill="none" stroke="#2fd35a" stroke-width="1" stroke-dasharray="2 2.6"/><g fill="#6bff8a"><path d="M20 20 L20 8 A12 12 0 0 1 27.5 10.6Z" opacity=".95"/><path d="M20 20 L31.4 16.3 A12 12 0 0 1 30.4 24.3Z" opacity=".75"/><path d="M20 20 L27 29.7 A12 12 0 0 1 19.4 32Z" opacity=".95"/><path d="M20 20 L8.6 23.7 A12 12 0 0 1 9.6 15.7Z" opacity=".75"/><path d="M20 20 L13 10.3 A12 12 0 0 1 20.6 8Z" opacity=".95"/></g><circle cx="20" cy="20" r="3.2" fill="#000" stroke="#6bff8a" stroke-width="1.5"/></svg><div><span class="dot" id="dot" style="display:inline-block;margin-right:6px;vertical-align:middle"></span>SAAB LIVE<small>9-3 · B207 · OBD-II</small></div></div>
   <button class="sec" id="btnDemo" aria-pressed="false">Demo</button>
   <button class="pri" id="btnConn">Verbind</button>
 </header>
@@ -144,6 +144,13 @@ main{padding:12px 14px 28px;max-width:1100px;margin:0 auto}
   <div class="field"><label for="tIat">Inlaatlucht (°C)</label><input id="tIat" type="number" inputmode="numeric"></div>
   <div class="row"><button class="sec" id="btnSaveT">Grenzen opslaan</button></div>
   <h2 style="margin-top:26px">Weergave</h2>
+  <div class="row" style="align-items:center;gap:12px;margin-bottom:8px">
+    <img id="emblemPrev" alt="" style="width:56px;height:56px;object-fit:contain;border-radius:8px;box-shadow:inset 0 0 0 1px var(--line)" class="hide">
+    <label class="pri" for="emblemFile" style="display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;cursor:pointer">Eigen embleem kiezen</label>
+    <input type="file" id="emblemFile" accept="image/*" class="hide">
+    <button class="sec" id="emblemReset">Standaard herstellen</button>
+  </div>
+  <p class="note">Het embleem wordt alleen op deze telefoon bewaard en komt niet online.</p>
   <label class="row" style="align-items:center;gap:10px;min-height:44px"><input type="checkbox" id="rainOn" style="width:22px;height:22px;accent-color:#2fd35a"> Vallende code op de achtergrond</label>
   <h2 style="margin-top:26px">Logboek</h2>
   <div class="log" id="log"></div>
@@ -237,6 +244,16 @@ function oilTick(){
 }
 function oilStart(){clearInterval(oilT);oil=null;oilT=setInterval(oilTick,1000);}
 function oilStop(){clearInterval(oilT);oilT=null;oil=null;const st=$('oilS');if(st)st.textContent='';}
+
+// ---------- eigen embleem (alleen lokaal) ----------
+function showEmblem(){const d=store.get('emblem','');const img=$('emblemImg'),pv=$('emblemPrev');
+  img.classList.toggle('hide',!d);$('emblemSvg').classList.toggle('hide',!!d);pv.classList.toggle('hide',!d);if(d){img.src=d;pv.src=d;}}
+$('emblemFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const im=new Image();
+  im.onload=()=>{const n=160,c=document.createElement('canvas');const k=Math.min(n/im.width,n/im.height,1);c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);store.set('emblem',c.toDataURL('image/png'));URL.revokeObjectURL(im.src);showEmblem();flash('Embleem opgeslagen op deze telefoon.','amber');};
+  im.onerror=()=>flash('Deze afbeelding kan niet worden gelezen.');im.src=URL.createObjectURL(f);e.target.value='';});
+$('emblemReset').addEventListener('click',()=>{try{localStorage.removeItem('saab.emblem')}catch(x){}showEmblem();});
+showEmblem();
 
 // ---------- vallende code ----------
 const rain={on:store.get('rain',!matchMedia('(prefers-reduced-motion: reduce)').matches),t:null,cols:[]};
