@@ -7,6 +7,7 @@ Live OBD-II-dashboard voor een Saab 9-3 (2008, B207) via een Bluetooth Low Energ
 ## Wat het doet
 - Turbodruk (MAP − luchtdruk) als grote meter, met piekwaarde (tik op de meter om te wissen) en toerental
 - Koelvloeistof, inlaatlucht, accuspanning, snelheid, gaspedaal, motorbelasting
+- Olietemperatuur als **schatting** (de B207 heeft geen oliesensor): koud / opwarmend / op temperatuur, op basis van koelvloeistof, belasting en toerental
 - Waarschuwingen bij hoge temperaturen of een lage laadspanning (grenzen instelbaar)
 - Storingscodes uitlezen (opgeslagen + in afwachting); optioneel naar het tabblad *Onderhoud* van de Google Sheet
 - Demo-modus om het scherm zonder auto te bekijken
