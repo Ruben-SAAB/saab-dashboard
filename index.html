@@ -395,15 +395,23 @@ async function connect(){
     try{dev&&dev.gatt.connected&&dev.gatt.disconnect();}catch(x){}
   }
 }
-const SLOW=[['05',b=>setVal('cool',b[0]-40)],['0F',b=>setVal('iat',b[0]-40)],['0D',b=>setVal('speed',b[0])],['11',b=>setVal('thr',Math.round(b[0]*100/255))],['04',b=>setVal('load',Math.round(b[0]*100/255))],['42',b=>setVal('volt',(b[0]*256+b[1])/1000)]];
+// Prioriteit: snel = elke ronde; midden = 2 van de 3 rondes om en om; langzaam = 1 van de 3 rondes om en om.
+const FAST=[['0B',b=>setBoost((b[0]-baro)/100)],['0C',b=>{if(b.length>1)setRpm((b[0]*256+b[1])/4);}],['0D',b=>setVal('speed',b[0])]];
+const MID=[['11',b=>setVal('thr',Math.round(b[0]*100/255))],['04',b=>setVal('load',Math.round(b[0]*100/255))]];
+const SLOW=[['05',b=>setVal('cool',b[0]-40)],['0F',b=>setVal('iat',b[0]-40)],['42',b=>setVal('volt',(b[0]*256+b[1])/1000)]];
+let rc='';// "1" achter het verzoek: adapter wacht niet op een tweede regeleenheid (sneller op CAN)
+async function ask(pid,fn){
+  if(!supported.has(parseInt(pid,16))){if(pid==='42'){const r=await cmd('ATRV');const v=parseFloat(r.replace(',','.'));if(!isNaN(v))setVal('volt',v);}return;}
+  let r=await cmd('01'+pid+rc);
+  if(rc&&/\?|ERROR/.test(r)&&!/41/.test(hexOf(r))){rc='';log('Snelle modus niet ondersteund, gewone modus.');r=await cmd('01'+pid);}
+  const b=pidBytes(r,pid);if(b&&b.length)fn(b);
+}
 async function loop(){
-  let i=0,n=0,t0=performance.now();
+  let i=0,m=0,s=0,n=0,t0=performance.now();rc=isCan?'1':'';
   while(running&&dev&&dev.gatt.connected){
-    if(supported.has(0x0B)){const b=pidBytes(await cmd('010B'),'0B');if(b)setBoost((b[0]-baro)/100);}
-    if(supported.has(0x0C)){const b=pidBytes(await cmd('010C'),'0C');if(b&&b.length>1)setRpm((b[0]*256+b[1])/4);}
-    const [pid,fn]=SLOW[i++%SLOW.length];
-    if(supported.has(parseInt(pid,16))){const b=pidBytes(await cmd('01'+pid),pid);if(b&&b.length)fn(b);}
-    else if(pid==='42'){const r=await cmd('ATRV');const v=parseFloat(r.replace(',','.'));if(!isNaN(v))setVal('volt',v);}
+    for(const [pid,fn] of FAST){if(!running)break;await ask(pid,fn);}
+    if(i++%3<2){const [pid,fn]=MID[m++%MID.length];await ask(pid,fn);}
+    else{const [pid,fn]=SLOW[s++%SLOW.length];await ask(pid,fn);}
     if(++n%20===0){const hz=n/((performance.now()-t0)/1000);$('meta').innerHTML=`<span>${esc(dev.name||'Adapter')}</span><span>turbodruk ${hz.toFixed(1)}× per sec</span><span>luchtdruk ${baro} kPa</span>`;}
   }
 }
