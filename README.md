@@ -10,6 +10,7 @@ Live OBD-II-dashboard voor een Saab 9-3 (2008, B207) via een Bluetooth Low Energ
 - Olietemperatuur als **schatting** (de B207 heeft geen oliesensor): koud / opwarmend / op temperatuur, op basis van koelvloeistof, belasting en toerental
 - Waarschuwingen bij hoge temperaturen of een lage laadspanning (grenzen instelbaar)
 - Storingscodes uitlezen (opgeslagen + in afwachting); optioneel naar het tabblad *Onderhoud* van de Google Sheet
+- Ritlog: na elke rit (≥ 2 min) een samenvatting naar het tabblad *Saab Live* van de sheet (duur, afstand, max turbodruk/snelheid/toerental/temperaturen, laagste accuspanning, storingscodes). Zonder internet wacht de rit in een wachtrij.
 - Demo-modus om het scherm zonder auto te bekijken
 - Scherm blijft aan zolang er verbinding is
 

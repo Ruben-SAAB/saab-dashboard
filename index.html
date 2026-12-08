@@ -162,6 +162,8 @@ main{padding:12px 14px 28px;max-width:1100px;margin:0 auto}
   <div class="field"><label for="url">Web-app-adres van het script</label><input id="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"><small>Eindigt op /exec</small></div>
   <div class="field"><label for="tok">Geheime code</label><input id="tok" type="password" autocomplete="off"></div>
   <div class="row"><button class="pri" id="btnSave">Opslaan</button><button class="sec" id="btnTest">Test koppeling</button></div>
+  <p class="note" id="ritQ"></p>
+  <p class="note">Na elke rit van minstens 2 minuten stuurt de app een samenvatting naar het tabblad "Saab Live" in je sheet: duur, afstand, max turbodruk, snelheid, toerental, temperaturen, laagste accuspanning en eventuele storingscodes. Die zie je terug in de Master App.</p>
   <h2 style="margin-top:26px">Waarschuwingsgrenzen</h2>
   <div class="field"><label for="tCool">Koelvloeistof (°C)</label><input id="tCool" type="number" inputmode="numeric"></div>
   <div class="field"><label for="tIat">Inlaatlucht (°C)</label><input id="tIat" type="number" inputmode="numeric"></div>
@@ -215,6 +217,7 @@ const T=[
 $('tiles').innerHTML=T.map(t=>t.k==='emb'?'<div class="tile emb" id="t-emb"></div>':`<div class="tile na${t.wide?' wide':''}" id="t-${t.k}"><div class="l">${t.l}</div><div class="v"><span>–</span><small>${t.u}</small></div>${t.wide?'<div class="s" id="oilS"></div>':''}<div class="bar"><i></i></div></div>`).join('');
 const val={};
 function setVal(k,v){
+  tripVal(k,v);
   if(k==='speed'){val.speed=v;$('spd').textContent=v==null||isNaN(v)?'–':Math.round(v);return;}
   if(k==='emb')return;
   val[k]=v;const t=T.find(x=>x.k===k);if(!t)return;
@@ -246,6 +249,7 @@ let peak=null,nAng=G.a0;
 function setNeedle(a){nAng=a;$('needle').setAttribute('transform',`rotate(${(a+90).toFixed(2)} ${G.cx} ${G.cy})`);}
 setNeedle(G.a0);
 function setBoost(b){
+  tripVal('boost',b);
   val.boost=b;$('boost').textContent=b==null?'–':(b>=0?'+':'')+b.toFixed(2).replace('.',',');
   paintSegs(b);
   if(b==null){setNeedle(G.a0);$('peak').setAttribute('points','0,0 0,0 0,0');return;}
@@ -256,7 +260,7 @@ function setBoost(b){
   $('peakTxt').textContent=(peak>=0?'+':'')+peak.toFixed(2).replace('.',',');
 }
 $('gauge').addEventListener('click',()=>{peak=null;if(val.boost!=null)setBoost(val.boost);});
-function setRpm(r){val.rpm=r;$('rpm').textContent=r==null?'–':Math.round(r/10)*10;}
+function setRpm(r){tripVal('rpm',r);val.rpm=r;$('rpm').textContent=r==null?'–':Math.round(r/10)*10;}
 
 // ---------- olietemperatuur (schatting) ----------
 // De B207 heeft geen olietemperatuursensor. Olie loopt achter op de koelvloeistof;
@@ -366,7 +370,7 @@ async function connect(){
   stopAll();setState('busy','Adapter zoeken…');
   try{
     dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:SERVICES});
-    dev.addEventListener('gattserverdisconnected',()=>{if(state!=='off'){running=false;setState('off','Verbinding verbroken. Tik op Verbind.');log('Verbinding verbroken.');}});
+    dev.addEventListener('gattserverdisconnected',()=>{if(state!=='off'){tripEnd();running=false;setState('off','Verbinding verbroken. Tik op Verbind.');log('Verbinding verbroken.');}});
     setState('busy','Verbinden met '+(dev.name||'adapter')+'…');
     const srv=await dev.gatt.connect();let nt=null;wr=null;
     for(const s of await srv.getPrimaryServices())for(const c of await s.getCharacteristics()){const p=c.properties;if(!nt&&(p.notify||p.indicate))nt=c;if(!wr&&(p.write||p.writeWithoutResponse))wr=c;}
@@ -384,7 +388,7 @@ async function connect(){
     log('Protocol '+dp+', '+supported.size+' PIDs ondersteund.');
     if(supported.has(0x33)){const b=pidBytes(await cmd('0133'),'33');if(b)baro=b[0];}
     setState('on',(dev.name||'Adapter')+' · protocol '+dp+' · luchtdruk '+baro+' kPa');oilStart();
-    running=true;loopP=loop();
+    tripStart();running=true;loopP=loop();
   }catch(e){
     const cancelled=e.name==='NotFoundError';setState('off',cancelled?'Niet verbonden':'Mislukt: '+e.message);
     if(!cancelled){log(e.name+': '+e.message);flash('Verbinden mislukt: '+e.message);}
@@ -404,6 +408,7 @@ async function loop(){
   }
 }
 function stopAll(){
+  tripEnd();
   running=false;clearInterval(demoT);demoT=null;oilStop();
   try{dev&&dev.gatt.connected&&dev.gatt.disconnect();}catch(e){}
   setState('off','Niet verbonden');setBoost(null);setRpm(null);T.forEach(t=>setVal(t.k,null));setVal('speed',null);peak=null;$('peakTxt').textContent='–';checkAlerts();
@@ -427,7 +432,7 @@ $('btnRead').addEventListener('click',async()=>{
     list.innerHTML='<p class="empty">Uitlezen…</p>';
     const s=dtcs(await cmd('03',5000),'43'),p=dtcs(await cmd('07',5000),'47');
     lastCodes=[...s.map(c=>({c,t:'opgeslagen'})),...p.filter(c=>!s.includes(c)).map(c=>({c,t:'in afwachting'}))];
-    log('Codes: '+(lastCodes.map(x=>x.c).join(', ')||'geen'));
+    log('Codes: '+(lastCodes.map(x=>x.c).join(', ')||'geen'));if(trip)trip.codes=lastCodes.map(x=>x.c);
     running=true;loopP=loop();
   }
   list.innerHTML=lastCodes.length?lastCodes.map(x=>`<div class="code"><b>${esc(x.c)}</b><span>${esc(x.t)}${state==='demo'?' · demowaarde':''}</span></div>`).join(''):'<p class="empty">Geen storingscodes. Alles in orde.</p>';
@@ -445,13 +450,36 @@ async function sendSheet(body){
   catch(e){log('Sheet-fout: '+e.message);return {ok:false,msg:e.message};}
 }
 
+// ---------- ritlog: na elke rit een samenvatting naar de sheet (tab "Saab Live") ----------
+let trip=null;
+function tripStart(){trip={start:Date.now(),dist:0,lastS:null,maxB:null,maxV:0,maxR:0,maxC:null,maxI:null,minV:null,codes:[]};}
+function tripVal(k,v){if(!trip||state!=='on'||v==null||isNaN(v))return;
+  if(k==='boost')trip.maxB=trip.maxB==null?v:Math.max(trip.maxB,v);
+  else if(k==='rpm')trip.maxR=Math.max(trip.maxR,v);
+  else if(k==='speed'){const now=Date.now();if(trip.lastS&&now-trip.lastS.t<10000)trip.dist+=(v+trip.lastS.v)/2*(now-trip.lastS.t)/3600000;trip.lastS={t:now,v};trip.maxV=Math.max(trip.maxV,v);}
+  else if(k==='cool')trip.maxC=trip.maxC==null?v:Math.max(trip.maxC,v);
+  else if(k==='iat')trip.maxI=trip.maxI==null?v:Math.max(trip.maxI,v);
+  else if(k==='volt'&&(val.rpm||0)>600)trip.minV=trip.minV==null?v:Math.min(trip.minV,v);}
+function tripEnd(){const t=trip;trip=null;if(!t)return;const min=(Date.now()-t.start)/60000;
+  if(min<2||(t.dist<0.3&&t.maxR<500)){log('Rit te kort, niet opgeslagen.');return;}
+  const d=new Date(t.start),p2=n=>String(n).padStart(2,'0');
+  const rit={datum:d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),start:p2(d.getHours())+':'+p2(d.getMinutes()),duur:Math.round(min),afstand:Math.round(t.dist*10)/10,
+    maxBoost:t.maxB==null?'':Math.round(t.maxB*100)/100,maxSnelheid:Math.round(t.maxV),maxRpm:Math.round(t.maxR),maxKoel:t.maxC??'',maxInlaat:t.maxI??'',minAccu:t.minV==null?'':Math.round(t.minV*10)/10,codes:t.codes.join(', ')};
+  const q=store.get('ritQueue',[]);q.push(rit);store.set('ritQueue',q.slice(-50));log('Rit opgeslagen: '+rit.duur+' min, '+rit.afstand+' km.');queueInfo();flushQueue();}
+let flushing=false;
+async function flushQueue(){if(flushing||!store.get('url',''))return;flushing=true;
+  try{let q=store.get('ritQueue',[]);while(q.length){const r=await sendSheet({type:'rit',rit:q[0]});if(!r.ok)break;q.shift();store.set('ritQueue',q);}}
+  finally{flushing=false;queueInfo();}}
+function queueInfo(){const n=store.get('ritQueue',[]).length,el=$('ritQ');if(el)el.textContent=n?n+(n===1?' rit wacht':' ritten wachten')+' op versturen (gaat vanzelf zodra er internet is).':'Alle ritten zijn verstuurd.';}
+addEventListener('online',flushQueue);setTimeout(flushQueue,3000);
+
 // Live-scherm passend maken: turbometer krijgt de ruimte die overblijft (geen scrollen op de telefoon)
 function fitLive(){const sv=$('gsvg');if(innerWidth>600||$('tab-live').classList.contains('hide')){sv.style.height='';return;}
   sv.style.height='420px';const over=document.documentElement.scrollHeight-innerHeight;
   sv.style.height=Math.max(150,Math.min(420,420-over-2))+'px';}
 addEventListener('resize',fitLive);document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',fitLive));
 if(document.fonts)document.fonts.ready.then(fitLive);setTimeout(fitLive,50);
-setState('off','Niet verbonden. Tik op Verbind (contact aan) of bekijk de Demo.');
+queueInfo();setState('off','Niet verbonden. Tik op Verbind (contact aan) of bekijk de Demo.');
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(()=>log('Offline-modus actief.')).catch(e=>log('Offline-modus niet beschikbaar: '+e.message));
 log('Klaar. Web Bluetooth: '+(navigator.bluetooth?'ja':'nee'));
 }
