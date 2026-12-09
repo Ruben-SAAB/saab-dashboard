@@ -1,13 +1,31 @@
 /**
- * Saab Live → Google Sheet (Saab_Verbruik)
+ * Saab Live → Google Sheet (Saab_Verbruik) — versie 2
  *
- * Plak dit script in de sheet via Extensies → Apps Script.
- * Zet bij Projectinstellingen → Scripteigenschappen een eigenschap
- *   TOKEN = <je eigen geheime code>
- * en publiceer als web-app (Uitvoeren als: ik, Toegang: iedereen).
+ * Plak dit script in de sheet via Extensies → Apps Script (vervang alles).
+ * Projectinstellingen → Scripteigenschappen: TOKEN = <je eigen geheime code> (blijft staan bij een update).
+ * Eerste keer na deze update: kies bovenaan de functie "machtigen" en klik op Uitvoeren (geeft toegang tot je agenda).
+ * Daarna: Implementeren → Implementaties beheren → potlood → Versie: Nieuwe versie → Implementeren (URL blijft gelijk).
+ *
+ * Wat het doet:
+ *  - dtc     → storingscodes naar tabblad "Onderhoud"
+ *  - rit     → ritsamenvatting naar tabblad "Saab Live" (+ buitentemperatuur en verbruik)
+ *  - sprint  → sprinttijden naar tabblad "Sprints" (wordt vanzelf aangemaakt)
+ *  - info    → welke waarden de auto doorgeeft (Saab Live, cel U1:V1)
+ *  - na elke rit: verbruik-kalibratie uit je tankbeurten (Saab Live, R1:T1) en de thermostaat-check.
+ *    Komt de thermostaat-check op rood, dan zet het script voor de volgende ochtend 09:00 een herinnering
+ *    in je privé-agenda "Claude Prive" (hooguit één keer per 14 dagen). Nooit in je gedeelde agenda.
  * Zonder de juiste code wordt niets weggeschreven.
  */
-const TAB = 'Onderhoud';
+const TZ = 'Europe/Amsterdam';
+const TAB_OND = 'Onderhoud', TAB_LIVE = 'Saab Live', TAB_SPRINT = 'Sprints', TAB_TANK = 'Saab Fuel Log';
+const AGENDA = 'Claude Prive';
+const LIVE_HEAD = ['Datum', 'Start', 'Duur (min)', 'Afstand (km)', 'Max turbodruk (bar)', 'Max snelheid (km/u)', 'Max toerental',
+  'Max koelvloeistof (°C)', 'Max inlaatlucht (°C)', 'Min accu rijdend (V)', 'Storingscodes', 'Opmerking',
+  'Buitentemp (°C)', 'Bron buitentemp', 'Liters (app, ruw)', 'Verbruik (L/100km, app ruw)'];
+const SPRINT_HEAD = ['Datum', 'Tijd', 'Onderdeel (km/u)', 'Tijd (s)', 'Max turbodruk (bar)', 'Inlaatlucht (°C)', 'Koelvloeistof (°C)',
+  'Buitentemp (°C)', 'Schakelmomenten', 'Snelheidsfactor', 'Opmerking'];
+// Thermostaat: ritten van minstens 20 min; "laag" = koelvloeistof kwam niet boven 85 °C. Rood bij 3 van de laatste 5.
+const THERMO = { minDuur: 20, laag: 85, n: 5, rood: 3, herhaalDagen: 14 };
 
 function doPost(e) {
   try {
@@ -15,24 +33,40 @@ function doPost(e) {
     const token = PropertiesService.getScriptProperties().getProperty('TOKEN');
     if (!token || body.token !== token) return out({ ok: false, error: 'ongeldige code' });
 
-    if (body.type === 'ping') return out({ ok: true });
+    if (body.type === 'ping') { const k = kalibratie(false); return out({ ok: true, versie: 2, fuelF: k.factor, fuelN: k.n }); }
 
     if (body.type === 'dtc') {
       const codes = (body.codes || []).map(String).filter(c => /^[PCBU][0-9A-F]{4}/i.test(c)).slice(0, 20);
-      const sheet = SpreadsheetApp.getActive().getSheetByName(TAB);
-      if (!sheet) return out({ ok: false, error: 'tabblad ' + TAB + ' niet gevonden' });
+      const sheet = SpreadsheetApp.getActive().getSheetByName(TAB_OND);
+      if (!sheet) return out({ ok: false, error: 'tabblad ' + TAB_OND + ' niet gevonden' });
       const details = codes.length ? 'OBD-storingscodes: ' + codes.join(', ') : 'OBD-uitlezing: geen storingscodes';
-      sheet.appendRow([new Date(), '', 'Overig', details, 'via Saab Live']);
+      addRow(sheet, [new Date(), '', 'Overig', details, 'via Saab Live']);
       return out({ ok: true, codes: codes.length });
     }
+
     if (body.type === 'rit') {
       const r = body.rit || {};
-      const sheet = SpreadsheetApp.getActive().getSheetByName('Saab Live');
-      if (!sheet) return out({ ok: false, error: 'tabblad Saab Live niet gevonden' });
-      const n = v => (v === '' || v == null || isNaN(Number(v))) ? '' : Number(v);
-      const d = /^\d{4}-\d{2}-\d{2}$/.test(r.datum) ? new Date(r.datum + 'T12:00:00') : new Date();
-      sheet.appendRow([d, String(r.start || '').slice(0, 5), n(r.duur), n(r.afstand), n(r.maxBoost), n(r.maxSnelheid), n(r.maxRpm),
-        n(r.maxKoel), n(r.maxInlaat), n(r.minAccu), String(r.codes || '').slice(0, 200), 'via Saab Live']);
+      const sheet = tab(TAB_LIVE, LIVE_HEAD);
+      addRow(sheet, [dag(r.datum), String(r.start || '').slice(0, 5), n(r.duur), n(r.afstand), n(r.maxBoost), n(r.maxSnelheid), n(r.maxRpm),
+        n(r.maxKoel), n(r.maxInlaat), n(r.minAccu), String(r.codes || '').slice(0, 200), 'via Saab Live',
+        n(r.buiten), String(r.buitenBron || '').slice(0, 20), n(r.liters), n(r.verbruik)]);
+      const k = kalibratie(true);
+      let th = { status: '?' };
+      try { th = thermostaat(); } catch (err) { th = { status: 'fout', error: String(err) }; }
+      return out({ ok: true, fuelF: k.factor, fuelN: k.n, thermo: th.status, herinnering: th.herinnering || '' });
+    }
+
+    if (body.type === 'sprint') {
+      const s = body.sprint || {};
+      const sheet = tab(TAB_SPRINT, SPRINT_HEAD);
+      addRow(sheet, [dag(s.datum), String(s.tijd || '').slice(0, 8), String(s.onderdeel || '').slice(0, 12), n(s.sec), n(s.maxBoost), n(s.inlaat),
+        n(s.koel), n(s.buiten), n(s.schakelen), n(s.factor), 'via Saab Live']);
+      return out({ ok: true });
+    }
+
+    if (body.type === 'info') {
+      const sheet = tab(TAB_LIVE, LIVE_HEAD);
+      sheet.getRange('U1:V1').setValues([['Ondersteunde PIDs', String((body.info || {}).pids || '').slice(0, 1500)]]);
       return out({ ok: true });
     }
     return out({ ok: false, error: 'onbekend type' });
@@ -41,6 +75,96 @@ function doPost(e) {
   }
 }
 
-function out(obj) {
-  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+/** Eén keer handmatig uitvoeren na het plakken: geeft het script toegang tot sheet en agenda. */
+function machtigen() {
+  const cals = CalendarApp.getCalendarsByName(AGENDA);
+  Logger.log('Sheet: ' + SpreadsheetApp.getActive().getName());
+  Logger.log(cals.length ? 'Agenda "' + AGENDA + '" gevonden. Klaar.' : 'Let op: agenda "' + AGENDA + '" niet gevonden in dit Google-account.');
+  Logger.log('Thermostaat nu: ' + JSON.stringify(thermostaatStatus()));
+  Logger.log('Verbruik-kalibratie nu: ' + JSON.stringify(kalibratie(false)));
+}
+
+// ---------- hulpfuncties ----------
+function out(obj) { return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON); }
+function n(v) { return (v === '' || v == null || isNaN(Number(v))) ? '' : Number(v); }
+function dag(s) { return /^\d{4}-\d{2}-\d{2}$/.test(s) ? Utilities.parseDate(s + ' 12:00', TZ, 'yyyy-MM-dd HH:mm') : new Date(); }
+function dagStr(d) { return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
+function addRow(sheet, row) { sheet.appendRow(row); const r = sheet.getLastRow(); sheet.getRange(r, 1).setNumberFormat('dd-mm-yyyy'); return r; }
+function tab(name, head) {
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName(name);
+  if (!sh) {
+    sh = ss.insertSheet(name);
+    sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+    return sh;
+  }
+  const cur = sh.getRange(1, 1, 1, head.length).getValues()[0];
+  head.forEach((h, i) => { if (cur[i] === '' || cur[i] == null) sh.getRange(1, i + 1).setValue(h).setFontWeight('bold'); });
+  return sh;
+}
+
+// ---------- verbruik-kalibratie ----------
+// Per tankperiode (tankbeurt → volgende tankbeurt): echt verbruik (getankte liters / gereden km) gedeeld door
+// het verbruik dat Saab Live mat over de ritten in die periode. Alleen periodes waarin minstens de helft van de km
+// met Saab Live is gereden tellen mee. Factor = gewogen gemiddelde van de laatste 3 bruikbare periodes.
+function kalibratie(write) {
+  const ss = SpreadsheetApp.getActive(), tk = ss.getSheetByName(TAB_TANK), lv = ss.getSheetByName(TAB_LIVE);
+  if (!tk || !lv) return { factor: 1, n: 0 };
+  const T = tk.getLastRow() < 2 ? [] : tk.getRange(2, 1, tk.getLastRow() - 1, 4).getValues()
+    .filter(r => r[0] instanceof Date && typeof r[1] === 'number' && typeof r[3] === 'number' && r[3] > 0)
+    .map(r => ({ d: dagStr(r[0]), km: r[1], l: r[3] })).sort((a, b) => a.km - b.km);
+  const L = lv.getLastRow() < 2 ? [] : lv.getRange(2, 1, lv.getLastRow() - 1, 16).getValues()
+    .filter(r => r[0] instanceof Date && typeof r[3] === 'number' && r[3] > 0 && typeof r[14] === 'number' && r[14] > 0)
+    .map(r => ({ d: dagStr(r[0]), km: r[3], l: r[14] }));
+  const P = [];
+  for (let i = 1; i < T.length; i++) {
+    const a = T[i - 1], b = T[i], km = b.km - a.km;
+    if (km <= 50) continue;
+    const R = L.filter(x => x.d >= a.d && x.d < b.d);
+    const sk = R.reduce((s, x) => s + x.km, 0), sl = R.reduce((s, x) => s + x.l, 0);
+    if (sk / km >= 0.5 && sl > 0) P.push({ f: (b.l / km) / (sl / sk), w: sk });
+  }
+  const Q = P.slice(-3);
+  let f = 1;
+  if (Q.length) { f = Q.reduce((s, x) => s + x.f * x.w, 0) / Q.reduce((s, x) => s + x.w, 0); f = Math.max(0.6, Math.min(1.5, f)); }
+  f = Math.round(f * 1000) / 1000;
+  if (write) lv.getRange('R1:T1').setValues([['Kalibratie verbruik', f, Q.length + ' tankperiode(s)']]);
+  return { factor: f, n: Q.length };
+}
+
+// ---------- thermostaat ----------
+function thermostaatStatus() {
+  const lv = SpreadsheetApp.getActive().getSheetByName(TAB_LIVE);
+  if (!lv || lv.getLastRow() < 2) return { status: 'grijs', laag: 0, n: 0, ritten: [] };
+  const rows = lv.getRange(2, 1, lv.getLastRow() - 1, 8).getValues()
+    .filter(r => r[0] instanceof Date && typeof r[2] === 'number' && r[2] >= THERMO.minDuur && typeof r[7] === 'number');
+  const last = rows.slice(-THERMO.n), laag = last.filter(r => r[7] < THERMO.laag).length;
+  const status = !last.length ? 'grijs' : laag >= THERMO.rood ? 'rood' : laag >= 1 ? 'oranje' : 'groen';
+  return { status, laag, n: last.length, ritten: last.map(r => Utilities.formatDate(r[0], TZ, 'dd-MM') + ': ' + r[2] + ' min, max ' + r[7] + ' °C') };
+}
+function thermostaat() {
+  const st = thermostaatStatus();
+  if (st.status !== 'rood') return st;
+  const p = PropertiesService.getScriptProperties(), vorige = p.getProperty('thermoHerinnering');
+  if (vorige && (Date.now() - new Date(vorige).getTime()) / 864e5 < THERMO.herhaalDagen) return st;
+  const cals = CalendarApp.getCalendarsByName(AGENDA);
+  if (!cals.length) {
+    addRow(SpreadsheetApp.getActive().getSheetByName(TAB_OND), [new Date(), '', 'Overig', 'Thermostaat laten nakijken (agenda ' + AGENDA + ' niet gevonden)', 'via Saab Live']);
+    p.setProperty('thermoHerinnering', new Date().toISOString());
+    st.herinnering = 'onderhoudslog';
+    return st;
+  }
+  const morgen = Utilities.formatDate(new Date(Date.now() + 864e5), TZ, 'yyyy-MM-dd');
+  const start = Utilities.parseDate(morgen + ' 09:00', TZ, 'yyyy-MM-dd HH:mm'), eind = new Date(start.getTime() + 30 * 60000);
+  const ev = cals[0].createEvent('Saab: thermostaat laten nakijken', start, eind, {
+    description: 'Automatisch gezet door Saab Live.\n\n' + st.laag + ' van de laatste ' + st.n + ' ritten van ' + THERMO.minDuur +
+      '+ minuten kwam de koelvloeistof niet boven ' + THERMO.laag + ' °C (normaal ca. 88–95 °C):\n' + st.ritten.join('\n') +
+      '\n\nWaarschijnlijk opent de thermostaat te vroeg of blijft hij open hangen. Laat hem nakijken/vervangen.' +
+      '\nTot dan: geen volle toeren zolang de koelvloeistof onder 85–90 °C zit. Zie Master App → Auto.'
+  });
+  try { ev.removeAllReminders(); ev.addPopupReminder(0); } catch (err) { }
+  p.setProperty('thermoHerinnering', new Date().toISOString());
+  st.herinnering = morgen;
+  return st;
 }
