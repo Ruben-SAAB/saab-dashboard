@@ -145,8 +145,7 @@ main{padding:12px 14px 28px;max-width:1100px;margin:0 auto}
 </style>
 <div id="sPop" class="spop hide" role="status" aria-live="polite"><i></i><b></b><span></span></div>
 <section id="tab-sprint" class="set hide">
-  <h2>Sprinttijden</h2>
-  <p class="note">Meet vanzelf tijdens het rijden, je hoeft niets in te drukken. 0–100 start bij wegrijden uit stilstand; 20–100 en 20–200 zodra je van onder de 20 door de 20 heen optrekt; 60–100, 80–120 en 100–200 net zo. Remmen of gas loslaten breekt een poging af. Nauwkeurigheid ca. 0,05–0,1 s; 20–100 is het best te vergelijken (geen wielspin). Alleen meten waar het mag.</p>
+  <div id="sGauge" style="margin-bottom:10px"></div>
   <div class="sbest" id="sBest"></div>
   <h2>Laatste sprints</h2>
   <div class="shist" id="sHist"><p class="note">Nog geen sprints gemeten.</p></div>
@@ -189,6 +188,8 @@ main{padding:12px 14px 28px;max-width:1100px;margin:0 auto}
   <div class="row"><button class="pri" id="btnSave">Opslaan</button><button class="sec" id="btnTest">Test koppeling</button></div>
   <p class="note" id="ritQ"></p>
   <p class="note">Na elke rit van minstens 2 minuten stuurt de app een samenvatting naar het tabblad "Saab Live" in je sheet: duur, afstand, max turbodruk, snelheid, toerental, temperaturen, laagste accuspanning en eventuele storingscodes. Die zie je terug in de Master App.</p>
+  <h2 style="margin-top:26px">Sprinttijden</h2>
+  <p class="note">Meet vanzelf tijdens het rijden, je hoeft niets in te drukken. 0–100 start bij wegrijden uit stilstand; 20–100 en 20–200 zodra je van onder de 20 door de 20 heen optrekt; 60–100, 80–120 en 100–200 net zo. Remmen of gas loslaten breekt een poging af. Nauwkeurigheid ca. 0,05–0,1 s; 20–100 is het best te vergelijken (geen wielspin). Alleen meten waar het mag.</p>
   <h2 style="margin-top:26px">Verbruik en snelheid</h2>
   <p class="note" id="fuelNote"></p>
   <label class="row" style="align-items:center;gap:10px;min-height:44px"><input type="checkbox" id="gpsOn" style="width:22px;height:22px;accent-color:#2fd35a"> Snelheid automatisch ijken met GPS</label>
@@ -229,6 +230,7 @@ function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;',
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{
   document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b));
   for(const t of ['live','sprint','codes','set'])$('tab-'+t).classList.toggle('hide',t!==b.dataset.tab);
+  const g=$('gauge');if(b.dataset.tab==='sprint')$('sGauge').appendChild(g);else if(b.dataset.tab==='live')document.querySelector('#tab-live .live').prepend(g);
 }));
 
 // ---------- instellingen ----------
@@ -680,7 +682,9 @@ let resetArm=0;function confirmReset(){const b=$('btnSpReset');if(Date.now()-res
 renderSprints();
 
 // Live-scherm passend maken: turbometer krijgt de ruimte die overblijft (geen scrollen op de telefoon)
-function fitLive(){const sv=$('gsvg');if(innerWidth>600||$('tab-live').classList.contains('hide')){sv.style.height='';return;}
+function fitLive(){const sv=$('gsvg');if(innerWidth>600){sv.style.height='';return;}
+  if(!$('tab-sprint').classList.contains('hide')){sv.style.height=Math.max(180,Math.min(300,innerHeight*.36))+'px';return;}
+  if($('tab-live').classList.contains('hide')){sv.style.height='';return;}
   sv.style.height='420px';const over=document.documentElement.scrollHeight-innerHeight;
   sv.style.height=Math.max(150,Math.min(420,420-over-2))+'px';}
 addEventListener('resize',fitLive);document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',fitLive));
