@@ -262,7 +262,7 @@ function setVal(k,v){
   val[k]=v;const t=T.find(x=>x.k===k);if(!t)return;
   const el=$('t-'+k);el.classList.remove('na','warn','bad');
   if(v==null||isNaN(v)){el.classList.add('na');el.querySelector('span').textContent='–';return;}
-  el.querySelector('span').textContent=(k==='oil'?'≈':'')+v.toFixed(t.d||0).replace('.',',');
+  el.querySelector('span').textContent=(k==='oil'&&!oilMeas?'≈':'')+v.toFixed(t.d||0).replace('.',',');
   el.querySelector('i').style.width=Math.max(0,Math.min(100,(v-t.min)/(t.max-t.min)*100))+'%';
   if(k==='cool'&&v>=lim.cool)el.classList.add(v>=lim.cool+5?'bad':'warn');
   if(k==='iat'&&v>=lim.iat)el.classList.add('warn');
@@ -301,24 +301,31 @@ function setBoost(b){
 $('gauge').addEventListener('click',()=>{peak=null;if(val.boost!=null)setBoost(val.boost);});
 function setRpm(r){tripVal('rpm',r);val.rpm=r;gearTick(r);$('rpm').textContent=r==null?'–':Math.round(r/10)*10;}
 
-// ---------- olietemperatuur (schatting) ----------
-// De B207 heeft geen olietemperatuursensor. Olie loopt achter op de koelvloeistof;
-// onder belasting en bij hoger toerental warmt hij sneller op en kan hij warmer worden.
-let oil=null,oilT=null;
+// ---------- olietemperatuur ----------
+// De B207 heeft (normaal) geen olietemperatuursensor: dan schatten we. Geeft de auto PID 5C door, dan gebruiken we die meting.
+// Olie loopt achter op de koelvloeistof (trager dan je denkt, zeker in de kou) en wordt onder belasting warmer.
+// "Op temperatuur" pas als olie >= 90 °C EN koelvloeistof >= 85 °C (gemeten). Daaronder: geen vol gas.
+let oil=null,oilT=null,oilMeas=false;
 function oilTick(){
   if(val.cool==null||isNaN(val.cool)){return;}
   const load=val.load??20,rpm=val.rpm??800;
-  if(oil==null)oil=val.cool>70?val.cool-8:val.cool;
-  const target=val.cool+load*0.18;
-  const tau=420/(0.5+load/100+rpm/6000);           // seconden
-  oil+=(target-oil)*Math.min(1,1/tau);
-  setVal('oil',Math.round(oil));
+  if(!oilMeas){
+    if(oil==null)oil=val.cool>70?val.cool-12:Math.min(val.cool,(val.iat??val.cool)+3);
+    const target=val.cool-5+load*0.15;
+    const tau=700/(0.5+load/100+rpm/6000);           // seconden
+    oil+=(target-oil)*Math.min(1,1/tau);
+    setVal('oil',Math.round(oil));
+  }
+  if(oil==null)return;
   const el=$('t-oil'),st=$('oilS');el.classList.remove('ok','warn');
   if(oil<60){st.textContent='Koud: rustig rijden, onder 3000 tpm';el.classList.add('warn');}
   else if(oil<80){st.textContent='Opwarmend: nog geen vol gas';el.classList.add('warn');}
+  else if(oil<90){st.textContent='Bijna warm: nog geen vol gas';el.classList.add('warn');}
+  else if(val.cool<85){st.textContent='Koelvloeistof onder 85 °C: nog geen vol gas';el.classList.add('warn');}
   else{st.textContent='Op temperatuur';el.classList.add('ok');}
 }
-function oilStart(){clearInterval(oilT);oil=null;oilT=setInterval(oilTick,1000);}
+function oilMeasured(v){oilMeas=true;oil=v;setVal('oil',v);const l=$('t-oil').querySelector('.l');if(l)l.textContent='Olie (gemeten)';}
+function oilStart(){clearInterval(oilT);oil=null;oilMeas=false;const l=$('t-oil')&&$('t-oil').querySelector('.l');if(l)l.textContent='Olie (schatting)';oilT=setInterval(oilTick,1000);}
 function oilStop(){clearInterval(oilT);oilT=null;oil=null;const st=$('oilS');if(st)st.textContent='';}
 
 // ---------- eigen embleem (alleen lokaal) ----------
@@ -440,7 +447,7 @@ async function connect(){
 const FAST=[['0B',b=>setBoost((b[0]-baro)/100)],['0C',b=>{if(b.length>1)setRpm((b[0]*256+b[1])/4);}],['0D',(b,t)=>onSpeed(b[0],t)]];
 const MID=[['10',(b,t)=>{if(b.length>1)onMaf((b[0]*256+b[1])/100,t);}],['11',b=>onThr(Math.round(b[0]*100/255))],['10',(b,t)=>{if(b.length>1)onMaf((b[0]*256+b[1])/100,t);}],['04',b=>setVal('load',Math.round(b[0]*100/255))]];
 const SLOW=[['05',b=>setVal('cool',b[0]-40)],['0F',b=>setVal('iat',b[0]-40)],['42',b=>setVal('volt',(b[0]*256+b[1])/1000)],['06',b=>{F.stft=(b[0]-128)*100/128;}],['07',b=>{F.ltft=(b[0]-128)*100/128;}],
-  ['44',b=>{if(b.length>1){const l=(b[0]*256+b[1])*2/65536;if(l>0.6&&l<1.4)F.lam=l;}}],['46',b=>setAmb(b[0]-40,'auto')]];
+  ['44',b=>{if(b.length>1){const l=(b[0]*256+b[1])*2/65536;if(l>0.6&&l<1.4)F.lam=l;}}],['46',b=>setAmb(b[0]-40,'auto')],['5C',b=>oilMeasured(b[0]-40)]];
 const FN=Object.fromEntries([...FAST,...MID,...SLOW]);
 const sup=p=>supported.has(parseInt(p,16));
 let rc='';// "1" achter het verzoek: adapter wacht niet op een tweede regeleenheid (sneller op CAN)
@@ -512,12 +519,13 @@ async function sendSheet(body){
 
 // ---------- ritlog: na elke rit een samenvatting naar de sheet (tab "Saab Live") ----------
 let trip=null;
-function tripStart(){trip={start:Date.now(),dist:0,lastS:null,maxB:null,maxV:0,maxR:0,maxC:null,maxI:null,minV:null,codes:[],liters:0,maf:false,amb:null,ambSrc:''};}
+function tripStart(){trip={start:Date.now(),dist:0,lastS:null,maxB:null,maxV:0,maxR:0,maxC:null,maxI:null,minV:null,codes:[],liters:0,maf:false,amb:null,ambSrc:'',k15:null,kSum:0,kN:0,kMin:null};}
 function tripVal(k,v){if(!trip||state!=='on'||v==null||isNaN(v))return;
   if(k==='boost')trip.maxB=trip.maxB==null?v:Math.max(trip.maxB,v);
   else if(k==='rpm')trip.maxR=Math.max(trip.maxR,v);
   else if(k==='speed'){const now=Date.now();if(trip.lastS&&now-trip.lastS.t<10000)trip.dist+=(v+trip.lastS.v)/2*(now-trip.lastS.t)/3600000;trip.lastS={t:now,v};trip.maxV=Math.max(trip.maxV,v);}
-  else if(k==='cool')trip.maxC=trip.maxC==null?v:Math.max(trip.maxC,v);
+  else if(k==='cool'){trip.maxC=trip.maxC==null?v:Math.max(trip.maxC,v);
+    if(Date.now()-trip.start>=900000){if(trip.k15==null)trip.k15=v;trip.kSum+=v;trip.kN++;trip.kMin=trip.kMin==null?v:Math.min(trip.kMin,v);}}
   else if(k==='iat')trip.maxI=trip.maxI==null?v:Math.max(trip.maxI,v);
   else if(k==='volt'&&(val.rpm||0)>600)trip.minV=trip.minV==null?v:Math.min(trip.minV,v);}
 function tripEnd(){const t=trip;trip=null;if(!t)return;const min=(Date.now()-t.start)/60000;
@@ -525,7 +533,8 @@ function tripEnd(){const t=trip;trip=null;if(!t)return;const min=(Date.now()-t.s
   const d=new Date(t.start),p2=n=>String(n).padStart(2,'0');
   const rit={datum:d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),start:p2(d.getHours())+':'+p2(d.getMinutes()),duur:Math.round(min),afstand:Math.round(t.dist*10)/10,
     maxBoost:t.maxB==null?'':Math.round(t.maxB*100)/100,maxSnelheid:Math.round(t.maxV),maxRpm:Math.round(t.maxR),maxKoel:t.maxC??'',maxInlaat:t.maxI??'',minAccu:t.minV==null?'':Math.round(t.minV*10)/10,codes:t.codes.join(', '),
-    buiten:t.amb??'',buitenBron:t.ambSrc||'',liters:t.maf?Math.round(t.liters*100)/100:'',verbruik:t.maf&&t.dist>0.5?Math.round(t.liters/t.dist*1000)/10:''};
+    buiten:t.amb??'',buitenBron:t.ambSrc||'',liters:t.maf?Math.round(t.liters*100)/100:'',verbruik:t.maf&&t.dist>0.5?Math.round(t.liters/t.dist*1000)/10:'',
+    koel15:t.k15??'',koelGem:t.kN?Math.round(t.kSum/t.kN*10)/10:'',koelMin:t.kMin??''};
   queuePush(rit);log('Rit opgeslagen: '+rit.duur+' min, '+rit.afstand+' km.');queueInfo();flushQueue();}
 let flushing=false;
 async function flushQueue(){if(flushing||!store.get('url',''))return;flushing=true;
