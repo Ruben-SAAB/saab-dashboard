@@ -10,8 +10,10 @@
  *  - dtc     → storingscodes naar tabblad "Onderhoud"
  *  - rit     → ritsamenvatting naar tabblad "Saab Live" (+ buitentemperatuur en verbruik)
  *  - sprint  → sprinttijden naar tabblad "Sprints" (wordt vanzelf aangemaakt)
- *  - info    → welke waarden de auto doorgeeft (Saab Live, cel U1:V1)
- *  - na elke rit: verbruik-kalibratie uit je tankbeurten (Saab Live, R1:T1) en de thermostaat-check.
+ *  - info    → welke waarden de auto doorgeeft (Saab Live, cel AA1:AB1)
+ *  - na elke rit: verbruik-kalibratie uit je tankbeurten (Saab Live, X1:Z1) en de thermostaat-check.
+ *    Thermostaat-check: per rit van 20+ min telt de GEMIDDELDE koelvloeistof na de eerste 15 minuten
+ *    (oudere ritten zonder die meting: de maximale). Onder 85 °C = te koud.
  *    Komt de thermostaat-check op rood, dan zet het script voor de volgende ochtend 09:00 een herinnering
  *    in je privé-agenda "Claude Prive" (hooguit één keer per 14 dagen). Nooit in je gedeelde agenda.
  * Zonder de juiste code wordt niets weggeschreven.
@@ -21,7 +23,8 @@ const TAB_OND = 'Onderhoud', TAB_LIVE = 'Saab Live', TAB_SPRINT = 'Sprints', TAB
 const AGENDA = 'Claude Prive';
 const LIVE_HEAD = ['Datum', 'Start', 'Duur (min)', 'Afstand (km)', 'Max turbodruk (bar)', 'Max snelheid (km/u)', 'Max toerental',
   'Max koelvloeistof (°C)', 'Max inlaatlucht (°C)', 'Min accu rijdend (V)', 'Storingscodes', 'Opmerking',
-  'Buitentemp (°C)', 'Bron buitentemp', 'Liters (app, ruw)', 'Verbruik (L/100km, app ruw)'];
+  'Buitentemp (°C)', 'Bron buitentemp', 'Liters (app, ruw)', 'Verbruik (L/100km, app ruw)',
+  'Koelv. na 15 min (°C)', 'Gem. koelv. na 15 min (°C)', 'Min. koelv. na 15 min (°C)'];
 const SPRINT_HEAD = ['Datum', 'Tijd', 'Onderdeel (km/u)', 'Tijd (s)', 'Max turbodruk (bar)', 'Inlaatlucht (°C)', 'Koelvloeistof (°C)',
   'Buitentemp (°C)', 'Schakelmomenten', 'Snelheidsfactor', 'Opmerking'];
 // Thermostaat: ritten van minstens 20 min; "laag" = koelvloeistof kwam niet boven 85 °C. Rood bij 3 van de laatste 5.
@@ -49,7 +52,7 @@ function doPost(e) {
       const sheet = tab(TAB_LIVE, LIVE_HEAD);
       addRow(sheet, [dag(r.datum), String(r.start || '').slice(0, 5), n(r.duur), n(r.afstand), n(r.maxBoost), n(r.maxSnelheid), n(r.maxRpm),
         n(r.maxKoel), n(r.maxInlaat), n(r.minAccu), String(r.codes || '').slice(0, 200), 'via Saab Live',
-        n(r.buiten), String(r.buitenBron || '').slice(0, 20), n(r.liters), n(r.verbruik)]);
+        n(r.buiten), String(r.buitenBron || '').slice(0, 20), n(r.liters), n(r.verbruik), n(r.koel15), n(r.koelGem), n(r.koelMin)]);
       const k = kalibratie(true);
       let th = { status: '?' };
       try { th = thermostaat(); } catch (err) { th = { status: 'fout', error: String(err) }; }
@@ -66,7 +69,7 @@ function doPost(e) {
 
     if (body.type === 'info') {
       const sheet = tab(TAB_LIVE, LIVE_HEAD);
-      sheet.getRange('U1:V1').setValues([['Ondersteunde PIDs', String((body.info || {}).pids || '').slice(0, 1500)]]);
+      sheet.getRange('AA1:AB1').setValues([['Ondersteunde PIDs', String((body.info || {}).pids || '').slice(0, 1500)]]);
       return out({ ok: true });
     }
     return out({ ok: false, error: 'onbekend type' });
@@ -129,7 +132,7 @@ function kalibratie(write) {
   let f = 1;
   if (Q.length) { f = Q.reduce((s, x) => s + x.f * x.w, 0) / Q.reduce((s, x) => s + x.w, 0); f = Math.max(0.6, Math.min(1.5, f)); }
   f = Math.round(f * 1000) / 1000;
-  if (write) lv.getRange('R1:T1').setValues([['Kalibratie verbruik', f, Q.length + ' tankperiode(s)']]);
+  if (write) lv.getRange('X1:Z1').setValues([['Kalibratie verbruik', f, Q.length + ' tankperiode(s)']]);
   return { factor: f, n: Q.length };
 }
 
@@ -137,11 +140,13 @@ function kalibratie(write) {
 function thermostaatStatus() {
   const lv = SpreadsheetApp.getActive().getSheetByName(TAB_LIVE);
   if (!lv || lv.getLastRow() < 2) return { status: 'grijs', laag: 0, n: 0, ritten: [] };
-  const rows = lv.getRange(2, 1, lv.getLastRow() - 1, 8).getValues()
-    .filter(r => r[0] instanceof Date && typeof r[2] === 'number' && r[2] >= THERMO.minDuur && typeof r[7] === 'number');
-  const last = rows.slice(-THERMO.n), laag = last.filter(r => r[7] < THERMO.laag).length;
+  const warm = r => typeof r[17] === 'number' ? r[17] : r[7];   // gemiddelde na 15 min, anders maximum
+  const rows = lv.getRange(2, 1, lv.getLastRow() - 1, 19).getValues()
+    .filter(r => r[0] instanceof Date && typeof r[2] === 'number' && r[2] >= THERMO.minDuur && typeof warm(r) === 'number');
+  const last = rows.slice(-THERMO.n), laag = last.filter(r => warm(r) < THERMO.laag).length;
   const status = !last.length ? 'grijs' : laag >= THERMO.rood ? 'rood' : laag >= 1 ? 'oranje' : 'groen';
-  return { status, laag, n: last.length, ritten: last.map(r => Utilities.formatDate(r[0], TZ, 'dd-MM') + ': ' + r[2] + ' min, max ' + r[7] + ' °C') };
+  return { status, laag, n: last.length, ritten: last.map(r => Utilities.formatDate(r[0], TZ, 'dd-MM') + ': ' + r[2] + ' min, ' +
+    (typeof r[17] === 'number' ? 'gem. ' + r[17] + ' °C na 15 min (laagste ' + r[18] + ', hoogste ' + r[7] + ')' : 'max ' + r[7] + ' °C')) };
 }
 function thermostaat() {
   const st = thermostaatStatus();
@@ -159,8 +164,8 @@ function thermostaat() {
   const start = Utilities.parseDate(morgen + ' 09:00', TZ, 'yyyy-MM-dd HH:mm'), eind = new Date(start.getTime() + 30 * 60000);
   const ev = cals[0].createEvent('Saab: thermostaat laten nakijken', start, eind, {
     description: 'Automatisch gezet door Saab Live.\n\n' + st.laag + ' van de laatste ' + st.n + ' ritten van ' + THERMO.minDuur +
-      '+ minuten kwam de koelvloeistof niet boven ' + THERMO.laag + ' °C (normaal ca. 88–95 °C):\n' + st.ritten.join('\n') +
-      '\n\nWaarschijnlijk opent de thermostaat te vroeg of blijft hij open hangen. Laat hem nakijken/vervangen.' +
+      '+ minuten bleef de koelvloeistof (gemiddeld na de eerste 15 minuten) onder ' + THERMO.laag + ' °C (normaal ca. 88–95 °C):\n' + st.ritten.join('\n') +
+      '\n\nWaarschijnlijk opent de thermostaat te vroeg (versleten of een type met lagere openingstemperatuur, ca. 82 °C) of blijft hij open hangen. Laat hem nakijken/vervangen en vraag om een thermostaat met de originele openingstemperatuur voor de B207.' +
       '\nTot dan: geen volle toeren zolang de koelvloeistof onder 85–90 °C zit. Zie Master App → Auto.'
   });
   try { ev.removeAllReminders(); ev.addPopupReminder(0); } catch (err) { }
