@@ -11,6 +11,9 @@ Live OBD-II-dashboard voor een Saab 9-3 (2008, B207) via een Bluetooth Low Energ
 - Waarschuwingen bij hoge temperaturen of een lage laadspanning (grenzen instelbaar)
 - Storingscodes uitlezen (opgeslagen + in afwachting); optioneel naar het tabblad *Onderhoud* van de Google Sheet
 - Ritlog: na elke rit (≥ 2 min) een samenvatting naar het tabblad *Saab Live* van de sheet (duur, afstand, max turbodruk/snelheid/toerental/temperaturen, laagste accuspanning, storingscodes). Zonder internet wacht de rit in een wachtrij.
+- **Gezondheid** (v16): tank en actieradius, koelvloeistof-dip (thermostaat), pingel-indicator (ontsteking onder druk), koppelbegrenzer (gaspedaal vs gewenste gasklep), brandstofcorrecties, katalysator-index, geschat vermogen, luchtdruk/accu. Rustig uitgelezen (elke waarde ca. eens per 5–10 s), pauzeert tijdens sprints.
+- **Historiecheck** (v16): km en opwarmcycli sinds codes gewist, storingslampje, zelftests; optioneel naar het onderhoudslog
+- **Sprints**: vrij (automatisch) of klaargezet: startsnelheid 3 s stabiel → aftellen met piepjes → GO, valse start, tussentijden per 20 km/u met live verschil t.o.v. record, bergaf-markering via GPS
 - Demo-modus om het scherm zonder auto te bekijken
 - Scherm blijft aan zolang er verbinding is
 
