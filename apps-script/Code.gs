@@ -1,5 +1,5 @@
 /**
- * Saab Live → Google Sheet (Saab_Verbruik) — versie 2
+ * Saab Live → Google Sheet (Saab_Verbruik) — versie 3 (bij Saab Live v16)
  *
  * Plak dit script in de sheet via Extensies → Apps Script (vervang alles).
  * Projectinstellingen → Scripteigenschappen: TOKEN = <je eigen geheime code> (blijft staan bij een update).
@@ -11,7 +11,10 @@
  *  - rit     → ritsamenvatting naar tabblad "Saab Live" (+ buitentemperatuur en verbruik)
  *  - sprint  → sprinttijden naar tabblad "Sprints" (wordt vanzelf aangemaakt)
  *  - info    → welke waarden de auto doorgeeft (Saab Live, cel AA1:AB1)
+ *  - hist    → historiecheck (km/opwarmcycli sinds codes gewist, zelftests) naar tabblad "Onderhoud"
+ *  - rit (v16) → ook grootste koelvloeistofdip (kolom T–V), app-versie (W) en een regel in tabblad "Gezondheid"
  *  - na elke rit: verbruik-kalibratie uit je tankbeurten (Saab Live, X1:Z1) en de thermostaat-check.
+ *    Verbruik-kalibratie gebruikt alleen ritten van Saab Live v16 of nieuwer (v15 rekende kruisen op de snelweg soms als 0 liter).
  *    Thermostaat-check: per rit van 20+ min telt de GEMIDDELDE koelvloeistof na de eerste 15 minuten
  *    (oudere ritten zonder die meting: de maximale). Onder 85 °C = te koud.
  *    Komt de thermostaat-check op rood, dan zet het script voor de volgende ochtend 09:00 een herinnering
@@ -19,14 +22,19 @@
  * Zonder de juiste code wordt niets weggeschreven.
  */
 const TZ = 'Europe/Amsterdam';
-const TAB_OND = 'Onderhoud', TAB_LIVE = 'Saab Live', TAB_SPRINT = 'Sprints', TAB_TANK = 'Saab Fuel Log';
+const TAB_OND = 'Onderhoud', TAB_LIVE = 'Saab Live', TAB_SPRINT = 'Sprints', TAB_TANK = 'Saab Fuel Log', TAB_HEALTH = 'Gezondheid';
 const AGENDA = 'Claude Prive';
 const LIVE_HEAD = ['Datum', 'Start', 'Duur (min)', 'Afstand (km)', 'Max turbodruk (bar)', 'Max snelheid (km/u)', 'Max toerental',
   'Max koelvloeistof (°C)', 'Max inlaatlucht (°C)', 'Min accu rijdend (V)', 'Storingscodes', 'Opmerking',
   'Buitentemp (°C)', 'Bron buitentemp', 'Liters (app, ruw)', 'Verbruik (L/100km, app ruw)',
-  'Koelv. na 15 min (°C)', 'Gem. koelv. na 15 min (°C)', 'Min. koelv. na 15 min (°C)'];
+  'Koelv. na 15 min (°C)', 'Gem. koelv. na 15 min (°C)', 'Min. koelv. na 15 min (°C)',
+  'Grootste koelv.-dip (°C)', 'Dip van → naar (°C)', 'Snelheid bij dip (km/u)', 'App-versie'];   // T–W (X1 en verder zijn voor kalibratie/PIDs)
 const SPRINT_HEAD = ['Datum', 'Tijd', 'Onderdeel (km/u)', 'Tijd (s)', 'Max turbodruk (bar)', 'Inlaatlucht (°C)', 'Koelvloeistof (°C)',
-  'Buitentemp (°C)', 'Schakelmomenten', 'Snelheidsfactor', 'Opmerking'];
+  'Buitentemp (°C)', 'Schakelmomenten', 'Snelheidsfactor', 'Opmerking',
+  'Start', 'Splits (s)', 'Max vermogen (pk, schatting)', 'Begrenzer (% vol gas)', 'Hoogteverschil (m)', 'Telt als record'];
+const HEALTH_HEAD = ['Datum', 'Start', 'Duur (min)', 'Brandstofcorr. kort gem. (%)', 'Brandstofcorr. lang gem. (%)', 'Pingel-terugvallen',
+  'Vol-gasmetingen', 'Waarvan begrensd', 'Kat-index (sonde na/voor)', 'Kat max (°C)', 'Max vermogen (pk, schatting)', 'Gem. luchtmassa (g/s)',
+  'Brandstofonderbreking (% tijd)', 'Tank na rit (%)', 'Luchtdruk (kPa)', 'Koelv.-dip (°C)'];
 // Thermostaat: ritten van minstens 20 min; "laag" = koelvloeistof kwam niet boven 85 °C. Rood bij 3 van de laatste 5.
 const THERMO = { minDuur: 20, laag: 85, n: 5, rood: 3, herhaalDagen: 14 };
 
@@ -36,7 +44,14 @@ function doPost(e) {
     const token = PropertiesService.getScriptProperties().getProperty('TOKEN');
     if (!token || body.token !== token) return out({ ok: false, error: 'ongeldige code' });
 
-    if (body.type === 'ping') { const k = kalibratie(false); return out({ ok: true, versie: 2, fuelF: k.factor, fuelN: k.n }); }
+    if (body.type === 'ping') { const k = kalibratie(false); return out({ ok: true, versie: 3, fuelF: k.factor, fuelN: k.n }); }
+
+    if (body.type === 'hist') {
+      const sheet = SpreadsheetApp.getActive().getSheetByName(TAB_OND);
+      if (!sheet) return out({ ok: false, error: 'tabblad ' + TAB_OND + ' niet gevonden' });
+      addRow(sheet, [new Date(), '', 'Overig', ('OBD-historie: ' + String(body.hist || '')).slice(0, 400), 'via Saab Live']);
+      return out({ ok: true });
+    }
 
     if (body.type === 'dtc') {
       const codes = (body.codes || []).map(String).filter(c => /^[PCBU][0-9A-F]{4}/i.test(c)).slice(0, 20);
@@ -52,7 +67,13 @@ function doPost(e) {
       const sheet = tab(TAB_LIVE, LIVE_HEAD);
       addRow(sheet, [dag(r.datum), String(r.start || '').slice(0, 5), n(r.duur), n(r.afstand), n(r.maxBoost), n(r.maxSnelheid), n(r.maxRpm),
         n(r.maxKoel), n(r.maxInlaat), n(r.minAccu), String(r.codes || '').slice(0, 200), 'via Saab Live',
-        n(r.buiten), String(r.buitenBron || '').slice(0, 20), n(r.liters), n(r.verbruik), n(r.koel15), n(r.koelGem), n(r.koelMin)]);
+        n(r.buiten), String(r.buitenBron || '').slice(0, 20), n(r.liters), n(r.verbruik), n(r.koel15), n(r.koelGem), n(r.koelMin),
+        n(r.dip), String(r.dipVanNaar || '').slice(0, 20), n(r.dipSnelheid), n(r.versie)]);
+      if (r.health && typeof r.health === 'object') {
+        const h = r.health, hs = tab(TAB_HEALTH, HEALTH_HEAD);
+        addRow(hs, [dag(r.datum), String(r.start || '').slice(0, 5), n(h.duur), n(h.stGem), n(h.ltGem), n(h.knock), n(h.wot), n(h.lim), n(h.kat), n(h.katMax),
+          n(h.pk), n(h.mafGem), n(h.cut), n(h.tank), n(h.baro), n(h.dip)]);
+      }
       const k = kalibratie(true);
       let th = { status: '?' };
       try { th = thermostaat(); } catch (err) { th = { status: 'fout', error: String(err) }; }
@@ -63,7 +84,8 @@ function doPost(e) {
       const s = body.sprint || {};
       const sheet = tab(TAB_SPRINT, SPRINT_HEAD);
       addRow(sheet, [dag(s.datum), String(s.tijd || '').slice(0, 8), String(s.onderdeel || '').slice(0, 12), n(s.sec), n(s.maxBoost), n(s.inlaat),
-        n(s.koel), n(s.buiten), n(s.schakelen), n(s.factor), 'via Saab Live']);
+        n(s.koel), n(s.buiten), n(s.schakelen), n(s.factor), 'via Saab Live',
+        String(s.start || 'vrij').slice(0, 12), String(s.splits || '').slice(0, 200), n(s.pk), n(s.begrenzer), n(s.hoogte), String(s.geldig || 'ja').slice(0, 20)]);
       return out({ ok: true });
     }
 
@@ -117,8 +139,8 @@ function kalibratie(write) {
   const T = tk.getLastRow() < 2 ? [] : tk.getRange(2, 1, tk.getLastRow() - 1, 4).getValues()
     .filter(r => r[0] instanceof Date && typeof r[1] === 'number' && typeof r[3] === 'number' && r[3] > 0)
     .map(r => ({ d: dagStr(r[0]), km: r[1], l: r[3] })).sort((a, b) => a.km - b.km);
-  const L = lv.getLastRow() < 2 ? [] : lv.getRange(2, 1, lv.getLastRow() - 1, 16).getValues()
-    .filter(r => r[0] instanceof Date && typeof r[3] === 'number' && r[3] > 0 && typeof r[14] === 'number' && r[14] > 0)
+  const L = lv.getLastRow() < 2 ? [] : lv.getRange(2, 1, lv.getLastRow() - 1, 23).getValues()
+    .filter(r => r[0] instanceof Date && typeof r[3] === 'number' && r[3] > 0 && typeof r[14] === 'number' && r[14] > 0 && typeof r[22] === 'number' && r[22] >= 16)
     .map(r => ({ d: dagStr(r[0]), km: r[3], l: r[14] }));
   const P = [];
   for (let i = 1; i < T.length; i++) {
@@ -141,12 +163,13 @@ function thermostaatStatus() {
   const lv = SpreadsheetApp.getActive().getSheetByName(TAB_LIVE);
   if (!lv || lv.getLastRow() < 2) return { status: 'grijs', laag: 0, n: 0, ritten: [] };
   const warm = r => typeof r[17] === 'number' ? r[17] : r[7];   // gemiddelde na 15 min, anders maximum
-  const rows = lv.getRange(2, 1, lv.getLastRow() - 1, 19).getValues()
+  const rows = lv.getRange(2, 1, lv.getLastRow() - 1, 22).getValues()
     .filter(r => r[0] instanceof Date && typeof r[2] === 'number' && r[2] >= THERMO.minDuur && typeof warm(r) === 'number');
   const last = rows.slice(-THERMO.n), laag = last.filter(r => warm(r) < THERMO.laag).length;
   const status = !last.length ? 'grijs' : laag >= THERMO.rood ? 'rood' : laag >= 1 ? 'oranje' : 'groen';
   return { status, laag, n: last.length, ritten: last.map(r => Utilities.formatDate(r[0], TZ, 'dd-MM') + ': ' + r[2] + ' min, ' +
-    (typeof r[17] === 'number' ? 'gem. ' + r[17] + ' °C na 15 min (laagste ' + r[18] + ', hoogste ' + r[7] + ')' : 'max ' + r[7] + ' °C')) };
+    (typeof r[17] === 'number' ? 'gem. ' + r[17] + ' °C na 15 min (laagste ' + r[18] + ', hoogste ' + r[7] + ')' : 'max ' + r[7] + ' °C') +
+    (typeof r[19] === 'number' && r[19] > 0 ? '; grootste dip −' + r[19] + ' °C (' + r[20] + (r[21] !== '' ? ' bij ' + r[21] + ' km/u' : '') + ')' : '')) };
 }
 function thermostaat() {
   const st = thermostaatStatus();
