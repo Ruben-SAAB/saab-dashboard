@@ -827,7 +827,7 @@ function pingelOordeel(n){const hist=histList('pingHist').slice(0,10),ritten=his
 // Begrensd = gewenste gasklep (4C) < 85 % van het gemeten maximum bij vol gas (95e percentiel van minimaal 10 vol-gasmetingen).
 H.cthrW=store.get('cthrW',[]);
 function cthrMax(){const a=H.cthrW.slice().sort((x,y)=>x-y);return a.length>=10?a[Math.min(a.length-1,Math.floor(.95*(a.length-1)))]:null;}
-function onPed(v,t){H.ped=v;H.pedT=t;PB.push({t,v});while(PB.length&&t-PB[0].t>4000)PB.shift();if(v>H.pedMax&&v<=100){H.pedMax=v;store.set('pedMax',v);}limCheck(t);}
+function onPed(v,t){H.ped=v;H.pedT=t;PB.push({t,v});while(PB.length&&t-PB[0].t>4000)PB.shift();if(v>H.pedMax&&v<=100){H.pedMax=v;store.set('pedMax',v);}}
 function onCthr(v,t){H.cthr=v;H.cthrT=t;limCheck(t);}
 function limCheck(t){if(H.ped==null||H.cthr==null||Math.abs(H.pedT-H.cthrT)>1500||H.pedMax<30||(val.rpm||0)<1500)return;
   if(H.ped<H.pedMax*.9){H.limNow=null;return;}
@@ -922,7 +922,7 @@ function healthSummary(t,min){const h=t.h,r1=x=>Math.round(x*10)/10,kr=katRitRat
   const swm=med(h.katWins.map(x=>x.sw).filter(x=>x!=null)),sdm=med(h.katWins.map(x=>x.sdr).filter(x=>x!=null));
   return {duur:Math.round(min),stGem:h.st.n?r1(h.st.m):'',ltGem:h.lt.n?r1(h.lt.m):'',knock:h.knock,wot:h.wot,lim:h.lim,
     kat:kr?round2(kr.r):'',katMax:h.catMax==null?'':Math.round(h.catMax),pk:h.mafMax?pk(h.mafMax):'',
-    mafGem:h.mafN?r1(h.mafSum/h.mafN):'',cut:h.fuelT?Math.round(h.cutT/h.fuelT*100):'',tank:H.tank==null?'':Math.round(H.tank),baro,dip:t.dipVan==null?'':t.dip,
+    mafGem:h.mafN?r1(h.mafSum/h.mafN):'',cut:h.fuelT?Math.round(h.cutT/h.fuelT*100):'',tank:TK.est!=null?Math.round(TK.est/58*100):H.tank==null?'':Math.round(H.tank),baro,dip:t.dipVan==null?'':t.dip,
     katVensters:h.katWins.length,katHz:h.katWins.length?r1(h.katWins.reduce((p,q)=>p+q.hz,0)/h.katWins.length):'',katSwitch:swm==null?'':round2(swm),katSd:sdm==null?'':round2(sdm),
     ecuKat:H.self?ecuTxt():'',cthrMax:h.cthrMax?Math.round(h.cthrMax):'',
     pingelErgste:w?w.tijd+': '+w.voor+'→'+w.na+'° bij '+w.boost+' bar, '+w.tpm+' tpm, inlaat '+w.inlaat+' °C':'',
