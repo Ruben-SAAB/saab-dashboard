@@ -11,9 +11,13 @@ Live OBD-II-dashboard voor een Saab 9-3 (2008, B207) via een Bluetooth Low Energ
 - Waarschuwingen bij hoge temperaturen of een lage laadspanning (grenzen instelbaar)
 - Storingscodes uitlezen (opgeslagen + in afwachting); optioneel naar het tabblad *Onderhoud* van de Google Sheet
 - Ritlog: na elke rit (≥ 2 min) een samenvatting naar het tabblad *Saab Live* van de sheet (duur, afstand, max turbodruk/snelheid/toerental/temperaturen, laagste accuspanning, storingscodes). Zonder internet wacht de rit in een wachtrij.
-- **Gezondheid** (v16): tank en actieradius, koelvloeistof-dip (thermostaat), pingel-indicator (ontsteking onder druk), koppelbegrenzer (gaspedaal vs gewenste gasklep), brandstofcorrecties, katalysator-index, geschat vermogen, luchtdruk/accu. Rustig uitgelezen (elke waarde ca. eens per 5–10 s), pauzeert tijdens sprints.
+- **Gezondheid** (v16): tank en actieradius, koelvloeistof-dip (thermostaat), pingel-indicator (alleen ontstekingsterugval bij stabiele druk en gaspedaal), koppelbegrenzer (relatief t.o.v. de geleerde maximale gasklep), brandstofcorrecties en valse lucht, katalysator (alleen in stabiele meetvensters), geschat vermogen, luchtdruk/accu. Rustig uitgelezen (elke waarde ca. eens per 5–10 s), pauzeert tijdens sprints.
 - **Historiecheck** (v16): km en opwarmcycli sinds codes gewist, storingslampje, zelftests; optioneel naar het onderhoudslog
-- **Sprints**: vrij (automatisch) of klaargezet: startsnelheid 3 s stabiel → aftellen met piepjes → GO, valse start, tussentijden per 20 km/u met live verschil t.o.v. record, bergaf-markering via GPS
+- **Sprints**: 0–100, 20–100, 80–120, 100–140 en 100–200; vrij (automatisch) of klaargezet: startsnelheid 3 s stabiel → aftellen met piepjes → GO, valse start, tussentijden per 20 km/u met live verschil t.o.v. record, bergaf-markering via GPS
+- **Tank** (v18): berekend uit verbruikte liters sinds de laatste tankbeurt; de vlotter corrigeert alleen langzaam en alleen bij rustig rijden (geen springende waarde in bochten). Tanken wordt herkend.
+- **Verbruik** (v18): groot het ritgemiddelde, klein het actuele verbruik (afgevlakt)
+- **Diagnose** (v18): een Diagnoserit in zes stappen (zelftest, thermostaat-opening bij koude start, laadspanning, constant rijden voor katalysator en valse lucht, vermogenstest) met grote rij-aanwijzingen en spraak. Tijdens gewoon rijden stelt de app soms een test voor met een grote groene/rode duim; Saab Live heeft voorrang tot je op de groene duim tikt, een sprint gaat altijd voor.
+- **Spraak** (v18): via de telefoonspeaker of Bluetooth-audio (Android Auto is niet nodig); instelbaar spraak / piepjes / uit, met knop *Test spraak*
 - Demo-modus om het scherm zonder auto te bekijken
 - Scherm blijft aan zolang er verbinding is
 
@@ -27,7 +31,7 @@ Het dashboard **leest alleen uit**: het wist geen codes en schrijft niets naar d
 1. Open de sheet *Saab_Verbruik* → **Extensies → Apps Script**.
 2. Vervang de inhoud door `apps-script/Code.gs` en sla op.
 3. **Projectinstellingen** (tandwiel) → **Scripteigenschappen** → eigenschap `TOKEN` met een zelfbedachte geheime code.
-4. **Implementeren → Nieuwe implementatie** → type *Web-app*, *Uitvoeren als: ik*, *Toegang: iedereen* → Implementeren en toestemming geven. Kopieer het adres dat eindigt op `/exec`.
-5. In het dashboard: **Instellingen** → adres en geheime code invullen → **Opslaan** → **Test koppeling**.
+4. **Implementeren → Nieuwe implementatie** (bij een update: *Implementaties beheren* → potlood → *Nieuwe versie*) → type *Web-app*, *Uitvoeren als: ik*, *Toegang: iedereen* → Implementeren en toestemming geven. Kopieer het adres dat eindigt op `/exec`.
+5. In het dashboard: **Instellingen** → adres en geheime code invullen → **Opslaan** → **Test koppeling** (toont de scriptversie; v18 verwacht versie 4).
 
 Adres en code worden alleen op de telefoon bewaard, niet in deze repository.

@@ -39,7 +39,7 @@ h2{font-weight:400;color:var(--sid);text-shadow:var(--glow)}
 @keyframes pulse{50%{opacity:.3}}
 button{font-weight:400;letter-spacing:.5px}
 .pri{background:#0d3a1b;color:var(--sid);box-shadow:inset 0 0 0 1px var(--sid2),0 0 12px rgba(47,211,90,.25);text-shadow:var(--glow)}.sec{background:rgba(0,0,0,.5);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
-.tabs{display:flex;gap:6px;padding:10px 14px 0;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tabs button{flex:none}
+.tabs{display:flex;gap:6px;padding:10px 14px 0;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tabs button{flex:none}.tabs{justify-content:space-between}
 .tabs button{background:transparent;color:var(--mut);box-shadow:inset 0 -2px 0 transparent;border-radius:0;padding:0 10px}
 .tabs button[aria-selected=true]{color:var(--sid);box-shadow:inset 0 -2px 0 var(--sid)}
 main{padding:12px 14px 28px;max-width:1100px;margin:0 auto}
@@ -79,7 +79,7 @@ main{padding:12px 14px 28px;max-width:1100px;margin:0 auto}
 .meta{margin-top:10px;font-family:var(--mono);font-size:13px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 14px}
 @media (max-width:600px){
   .top{padding:6px 10px}.top button{min-height:40px}
-  .tabs{padding:4px 10px 0}.tabs button{min-height:40px;font-size:14px;padding:0 8px}
+  .tabs{padding:4px 8px 0;gap:2px}.tabs button{min-height:40px;font-size:14px;padding:0 7px}
   main{padding:8px 10px 6px}
   .live{gap:8px}.card{padding:6px 8px}
   .gauge svg{width:auto;max-width:100%;height:clamp(150px,calc(100dvh - 548px),330px)}
@@ -89,6 +89,7 @@ main{padding:12px 14px 28px;max-width:1100px;margin:0 auto}
   .tile .s{font-size:13.5px;min-height:1.45em}.bar{margin-top:4px;height:4px}
   .meta{margin-top:6px;font-size:12px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden}.meta span{overflow:hidden;text-overflow:ellipsis}
 }
+@media (max-width:400px){.tabs{padding:4px 4px 0;gap:0}.tabs button{font-size:13px;padding:0 5px;letter-spacing:-.2px}}
 </style>
 </head>
 <body>
@@ -101,9 +102,10 @@ main{padding:12px 14px 28px;max-width:1100px;margin:0 auto}
 <nav class="tabs" role="tablist">
   <button role="tab" aria-selected="true" data-tab="live">Live</button>
   <button role="tab" aria-selected="false" data-tab="sprint">Sprints</button>
-  <button role="tab" aria-selected="false" data-tab="health">Gezondheid</button>
+  <button role="tab" aria-selected="false" data-tab="diag">Diagnose</button>
+  <button role="tab" aria-selected="false" data-tab="health">Gezond</button>
   <button role="tab" aria-selected="false" data-tab="codes">Codes</button>
-  <button role="tab" aria-selected="false" data-tab="set">Instellingen</button>
+  <button role="tab" aria-selected="false" data-tab="set" aria-label="Instellingen" title="Instellingen">⚙</button>
 </nav>
 <main>
 <div class="alert" id="alert" role="alert"></div>
@@ -192,6 +194,36 @@ main{padding:12px 14px 28px;max-width:1100px;margin:0 auto}
 .hc.warn .hv,.hc.warn p.st{color:var(--warn)}.hc.bad .hv,.hc.bad p.st{color:var(--bad)}.hc.na .hv{color:#1f5a30;text-shadow:none}
 .hc details{margin-top:6px;font-size:13px;color:var(--mut)}.hc summary{cursor:pointer;color:var(--sid2);padding:4px 0}
 </style>
+<style>
+.dgrun{background:var(--panel);border-radius:16px;padding:14px 14px 16px;box-shadow:inset 0 0 0 1px var(--line);text-align:center}
+.dgtop{color:var(--mut);font-size:15px;text-align:left}
+.dgbig{font-size:clamp(40px,12vw,68px);line-height:1.08;color:var(--sid);text-shadow:var(--glow);margin:22px 0 6px;min-height:2.2em;display:flex;align-items:center;justify-content:center}
+.dgbig.warn{color:var(--warn)}.dgbig.lang{font-size:clamp(30px,8.6vw,52px)}.dgbig{overflow-wrap:anywhere;text-align:center}
+.dgsub{font-size:20px;color:var(--ink);min-height:1.5em}
+.dgbar{height:22px;border-radius:11px;background:#0b2614;margin:18px 0 10px;overflow:hidden}.dgbar i{display:block;height:100%;width:0;background:var(--sid2);transition:width .4s}
+.dgchk{display:flex;justify-content:space-around;flex-wrap:wrap;gap:8px;font-size:19px;min-height:1.6em}.dgchk .ok{color:var(--sid)}.dgchk .wt{color:var(--warn)}
+.dgrun .row{justify-content:center;margin-top:16px}.dgrun .row button{min-height:56px;font-size:18px;padding:0 22px}
+.dgstart{width:100%;min-height:64px;font-size:20px;margin:6px 0 4px}
+.dgrow{display:flex;justify-content:space-between;gap:12px;padding:12px 2px;border-bottom:1px solid var(--line);font-size:16px}.dgrow b{font-weight:400;text-align:right;color:var(--sid)}
+.dgrow.warn b{color:var(--warn)}.dgrow.bad b{color:var(--bad)}
+.sug{position:fixed;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));height:min(52vh,430px);z-index:50;background:#06150b;border-radius:20px;box-shadow:0 0 0 2px var(--sid2),0 10px 40px rgba(0,0,0,.7);padding:14px;display:flex;flex-direction:column;gap:10px}
+.sug .sq{font-size:clamp(24px,7vw,34px);color:var(--sid);text-align:center;line-height:1.15}.sug .si{font-size:17px;color:var(--ink);text-align:center}
+.sug .sb{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:12px}.sug .sb button{border-radius:18px;font-size:clamp(56px,18vw,92px);min-height:0}
+#sugYes{background:#1f7a3a;box-shadow:inset 0 0 0 2px #6bff8a}#sugNo{background:#7a2420;box-shadow:inset 0 0 0 2px #ff8a7a}
+</style>
+<section id="tab-diag" class="set hide">
+  <div class="dgrun hide" id="dgRun"><div class="dgtop" id="dgTop"></div><div class="dgbig" id="dgBig"></div><div class="dgsub" id="dgSub"></div><div class="dgbar"><i id="dgBar"></i></div><div class="dgchk" id="dgChk"></div>
+    <div class="row"><button class="sec" id="dgSkip">Overslaan</button><button class="sec" id="dgStop">Stoppen</button></div></div>
+  <div id="dgRep" class="hide"></div>
+  <div id="dgIdle">
+    <h2>Diagnose</h2>
+    <p class="note">Een Diagnoserit doet alle tests in één rit van ±35 minuten, het best bij een koude start: zelftest → thermostaat-opening (rustig wegrijden) → even stilstaan (stationair + laadspanning) → 5 min constant ≥ 100 km/u (thermostaat warm, valse lucht, katalysator) → vermogenstest (alleen na je groene duim, waar het mag) → verslag. Tijdens het rijden zie je per stap één opdracht in grote letters, een balk en piepjes/spraak.</p>
+    <button class="pri dgstart" id="dgStartBtn">Diagnoserit starten</button>
+    <p class="note">Ook zonder Diagnoserit doet de app tests vanzelf (thermostaat bij koude start, koelvloeistof bij kruisen, brandstofcorrecties) en stelt hij met een grote duim een test voor als die aan de beurt is (kat, laadspanning). Uitslagen gaan naar het tabblad "Diagnose" in je sheet.</p>
+    <div class="hgrid" id="dgList"></div>
+  </div>
+</section>
+
 <section id="tab-health" class="set hide">
   <h2>Gezondheid</h2>
   <p class="note">Deze waarden worden rustig op de achtergrond uitgelezen (elk ongeveer eens per 5–10 s) en pauzeren tijdens een sprint, zodat turbodruk, toerental en snelheid snel blijven. Warm en rijdend geeft het beste beeld; de beoordelingen gelden voor de huidige rit.</p>
@@ -238,7 +270,7 @@ main{padding:12px 14px 28px;max-width:1100px;margin:0 auto}
   <p class="note" id="ritQ"></p>
   <p class="note">Na elke rit van minstens 2 minuten stuurt de app een samenvatting naar het tabblad "Saab Live" in je sheet: duur, afstand, max turbodruk, snelheid, toerental, temperaturen, laagste accuspanning en eventuele storingscodes. Die zie je terug in de Master App.</p>
   <h2 style="margin-top:26px">Sprinttijden</h2>
-  <p class="note"><b>Vrij</b> (standaard): meet vanzelf tijdens het rijden. 0–100 start bij wegrijden uit stilstand; 20–100 en 20–200 zodra je van onder de 20 door de 20 heen optrekt; 60–100, 80–120 en 100–200 net zo. Remmen of gas loslaten breekt een poging af.</p>
+  <p class="note"><b>Vrij</b> (standaard): meet vanzelf tijdens het rijden. 0–100 start bij wegrijden uit stilstand; 20–100 en 20–200 zodra je van onder de 20 door de 20 heen optrekt; 80–120, 100–140 en 100–200 net zo. Remmen of gas loslaten breekt een poging af.</p>
   <p class="note"><b>Klaargezet</b> (tab Sprints → kies een onderdeel): houd de startsnelheid 3 s stabiel (±1,5 km/u; bij 0–100: 2 s stilstaan), dan volgt 3 piepjes en GO. Gas geven vóór GO = valse start. De tijd loopt vanaf het moment dat je na GO de startsnelheid verlaat (je reactietijd telt niet mee). Tussentijden per 20 km/u, met het verschil ten opzichte van je record. Daalt de weg volgens de GPS meer dan 5 m, dan telt de run niet als record. Nauwkeurigheid ca. 0,05–0,1 s. Alleen meten waar het mag.</p>
   <h2 style="margin-top:26px">Verbruik en snelheid</h2>
   <p class="note" id="fuelNote"></p>
@@ -262,24 +294,32 @@ main{padding:12px 14px 28px;max-width:1100px;margin:0 auto}
   </div>
   <p class="note">Het embleem wordt alleen op deze telefoon bewaard en komt niet online.</p>
   <label class="row" style="align-items:center;gap:10px;min-height:44px"><input type="checkbox" id="rainOn" style="width:22px;height:22px;accent-color:#2fd35a"> Vallende code op de achtergrond</label>
+  <h2 style="margin-top:26px">Meldingen tijdens het rijden</h2>
+  <div class="field"><label for="voiceMode">Suggesties en diagnose</label><select id="voiceMode"><option value="spraak">Spraak + piepjes</option><option value="piep">Alleen piepjes</option><option value="uit">Uit (alleen op het scherm)</option></select>
+  <small id="voiceNote"></small></div>
+  <div class="row"><button class="sec" id="btnVoiceTest">Test spraak</button></div>
+  <p class="note">Spraak gaat via de luidspreker van je telefoon, of via de autoradio als de telefoon met Bluetooth-audio verbonden is. Volume = mediavolume. De eerste melding werkt pas na een tik op Verbind (Chrome-regel).</p>
   <h2 style="margin-top:26px">Logboek</h2>
   <div class="log" id="log"></div>
 </section>
 </main>
+<div class="sug hide" id="sug" role="dialog" aria-live="assertive"><div class="sq" id="sugQ"></div><div class="si" id="sugI"></div>
+  <div class="sb"><button id="sugYes" aria-label="Ja, ik doe de test">👍</button><button id="sugNo" aria-label="Nee, nu niet">👎</button></div></div>
 
 <script>
 {
 // ---------- helpers ----------
 const $=id=>document.getElementById(id);
+const safe=f=>function(...a){try{return f.apply(this,a);}catch(e){try{log('Fout in '+(f.name||'onderdeel')+': '+e.message);}catch(x){}}};
 const store={get(k,d){try{const v=localStorage.getItem('saab.'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('saab.'+k,JSON.stringify(v))}catch(e){}}};
 const logEl=$('log');
 function log(m){const t=new Date().toLocaleTimeString('nl-NL');logEl.textContent=(`[${t}] ${m}\n`+logEl.textContent).slice(0,8000);}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
 // ---------- tabs ----------
-document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.tab==='health')setTimeout(()=>renderHealth(),0);
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.tab==='health')setTimeout(()=>renderHealth(),0);if(b.dataset.tab==='diag')setTimeout(()=>renderDiag(),0);
   document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b));
-  for(const t of ['live','sprint','health','codes','set'])$('tab-'+t).classList.toggle('hide',t!==b.dataset.tab);
+  for(const t of ['live','sprint','diag','health','codes','set'])$('tab-'+t).classList.toggle('hide',t!==b.dataset.tab);
   const g=$('gauge');if(b.dataset.tab==='sprint')$('sGauge').appendChild(g);else if(b.dataset.tab==='live')document.querySelector('#tab-live .live').prepend(g);
 }));
 
@@ -289,7 +329,7 @@ $('url').value=store.get('url','');$('tok').value=store.get('tok','');
 $('tCool').value=lim.cool;$('tIat').value=lim.iat;
 $('btnSave').addEventListener('click',()=>{store.set('url',$('url').value.trim());store.set('tok',$('tok').value.trim());log('Koppeling opgeslagen.');flash('Koppeling opgeslagen.','amber');});
 $('btnSaveT').addEventListener('click',()=>{lim.cool=+$('tCool').value||105;lim.iat=+$('tIat').value||55;store.set('tCool',lim.cool);store.set('tIat',lim.iat);flash('Grenzen opgeslagen.','amber');});
-$('btnTest').addEventListener('click',async()=>{const r=await sendSheet({type:'ping'});flash(r.ok?'Koppeling werkt.':'Koppeling mislukt: '+r.msg,r.ok?'amber':'');});
+$('btnTest').addEventListener('click',async()=>{const r=await sendSheet({type:'ping'});flash(r.ok?('Koppeling werkt · script versie '+(r.versie??'oud')+((r.versie??0)<4?' – werk Code.gs bij naar versie 4':'')):'Koppeling mislukt: '+r.msg,r.ok?'amber':'');});
 
 // ---------- tegels ----------
 const T=[
@@ -304,8 +344,9 @@ const T=[
   {k:'oil',l:'Olie (schatting)',u:'°C',min:20,max:110,wide:1}];
 $('tiles').innerHTML=T.map(t=>t.k==='emb'?'<div class="tile emb" id="t-emb"></div>':`<div class="tile na${t.wide?' wide':''}${t.two?' two':''}" id="t-${t.k}"><div class="l">${t.l}</div><div class="v"><span>–</span><small>${t.u}</small></div>${t.wide?'<div class="s" id="oilS"></div>':''}${t.sub?'<div class="s" id="'+t.k+'S"></div>':''}<div class="bar"><i></i></div></div>`).join('');
 const val={};
+const VB=[];
 function setVal(k,v){
-  tripVal(k,v);
+  tripVal(k,v);if(k==='volt'&&v!=null&&!isNaN(v)){VB.push({t:performance.now(),v});while(VB.length&&performance.now()-VB[0].t>120000)VB.shift();}
   if(k==='speed'){val.speed=v;$('spd').textContent=v==null||isNaN(v)?'–':Math.round(v);return;}
   if(k==='fuel'&&v==null){const e=$('t-fuel');e.classList.add('na');e.querySelector('span').textContent='–';$('fuelS').textContent='';return;}
   if(k==='emb')return;
@@ -486,7 +527,7 @@ async function connect(){
     log('Protocol '+dp+', '+supported.size+' PIDs ondersteund.');pidReport();
     if(supported.has(0x33)){const b=pidBytes(await cmd('0133'),'33');if(b)baro=b[0];}
     setState('on',(dev.name||'Adapter')+' · protocol '+dp+' · luchtdruk '+baro+' kPa');oilStart();
-    tripStart();running=true;loopP=loop();ambStart();gpsStart();
+    tripStart();running=true;loopP=loop();ambStart();gpsStart();if(store.get('url',''))sendSheet({type:'ping'});
   }catch(e){
     const cancelled=e.name==='NotFoundError';setState('off',cancelled?'Niet verbonden':'Mislukt: '+e.message);
     if(!cancelled){log(e.name+': '+e.message);flash('Verbinden mislukt: '+e.message);}
@@ -500,13 +541,18 @@ async function connect(){
 // (luchtmassa voor het vermogen, gaspedaal + gewenste gasklep voor de begrenzer, ontsteking voor pingelen).
 const fMaf=(b,t)=>{if(b.length>1)onMaf((b[0]*256+b[1])/100,t);};
 const FAST=[['0B',b=>setBoost((b[0]-baro)/100)],['0C',b=>{if(b.length>1)setRpm((b[0]*256+b[1])/4);}],['0D',(b,t)=>onSpeed(b[0],t)]];
-const MID=[['10',fMaf],['11',b=>onThr(Math.round(b[0]*100/255))],['10',fMaf],['03',b=>{F.fs=b[0];F.fsT=performance.now();}],['10',fMaf],['04',b=>setVal('load',Math.round(b[0]*100/255))]];
+const onFs=(b,t)=>{F.fs=b[0];F.fsT=performance.now();if((F.fs&4)&&(val.load??100)<25&&(val.rpm||0)>1100)F.lastCut=performance.now();};
+const MID=[['10',fMaf],['11',b=>onThr(Math.round(b[0]*100/255))],['10',fMaf],['03',onFs],['10',fMaf],['04',b=>{const v=Math.round(b[0]*100/255);setVal('load',v);LB.push({t:performance.now(),v});while(LB.length&&performance.now()-LB[0].t>15000)LB.shift();}]];
 const SLOW=[['05',b=>setVal('cool',b[0]-40)],['0F',b=>setVal('iat',b[0]-40)],['42',b=>setVal('volt',(b[0]*256+b[1])/1000)],['06',b=>onTrim('s',(b[0]-128)*100/128)],['07',b=>onTrim('l',(b[0]-128)*100/128)],
   ['44',b=>{if(b.length>1){const l=(b[0]*256+b[1])*2/65536;if(l>0.6&&l<1.4)F.lam=l;}}],['46',b=>setAmb(b[0]-40,'auto')],['5C',b=>oilMeasured(b[0]-40)]];
-const HEALTH=[['0E',(b,t)=>onTiming(b[0]/2-64,t)],['49',(b,t)=>onPed(b[0]*100/255,t)],['4C',(b,t)=>onCthr(b[0]*100/255,t)],['14',b=>onO2(1,b[0]/200)],['15',b=>onO2(2,b[0]/200)],
-  ['2F',b=>{H.tank=b[0]*100/255;H.tankT=Date.now();setVal('tank',Math.round(H.tank*TANK_L/100));const tk=tankInfo(),l=$('t-tank')&&$('t-tank').querySelector('.l');if(l&&tk)l.textContent='Tank ≈'+tk.km+' km';}],['3C',b=>{if(b.length>1)onCat((b[0]*256+b[1])/10-40);}],['33',b=>{if(b[0]>60&&b[0]<115)baro=b[0];}]];
+const HEALTH=[['0E',(b,t)=>onTiming(b[0]/2-64,t)],['49',(b,t)=>onPed(b[0]*100/255,t)],['4C',(b,t)=>onCthr(b[0]*100/255,t)],['14',(b,t)=>onO2(1,b[0]/200,t)],['15',(b,t)=>onO2(2,b[0]/200,t)],
+  ['2F',b=>safe(onTankSensor)(b[0]*100/255)],['3C',b=>{if(b.length>1)onCat((b[0]*256+b[1])/10-40);}],['33',b=>{if(b[0]>60&&b[0]<115)baro=b[0];}]];
 const SPX=[['10',fMaf],['49',(b,t)=>onPed(b[0]*100/255,t)],['10',fMaf],['4C',(b,t)=>onCthr(b[0]*100/255,t)],['10',fMaf],['0E',(b,t)=>onTiming(b[0]/2-64,t)]];
 const FN=Object.fromEntries([...FAST,...MID,...SLOW,...HEALTH,...SPX]);
+// v18: onder turbodruk (≥ 0,5 bar, geen sprint) één extra plek per ronde: ontsteking (2×), gaspedaal en luchtmassa → pingeldetectie
+const BX=['0E','49','0E','10'];
+// v18: testlijsten. Een test krijgt alleen voorrang na de groene duim of in de Diagnoserit; een sprint gaat altijd voor.
+const TL={kat:['14','15','0D','14','15','03','14','15','04'],laad:['42','0D','42','0C','42','03'],stil:['06','07','03','0C','0D','05'],pull:['0B','0C','0E','0D','49','4C','10','0E']};
 const sup=p=>supported.has(parseInt(p,16));
 let rc='';// "1" achter het verzoek: adapter wacht niet op een tweede regeleenheid (sneller op CAN)
 async function ask(pid,fn){
@@ -514,21 +560,25 @@ async function ask(pid,fn){
   const t0=performance.now();let r=await cmd('01'+pid+rc);
   if(rc&&/\?|ERROR/.test(r)&&!/41/.test(hexOf(r))){rc='';log('Snelle modus niet ondersteund, gewone modus.');r=await cmd('01'+pid);}
   const t=(t0+performance.now())/2;
-  const b=pidBytes(r,pid);if(b&&b.length)fn(b,t);
+  const b=pidBytes(r,pid);if(b&&b.length){try{fn(b,t);}catch(e){log('Fout bij PID '+pid+': '+e.message);}}
 }
 const HEALTH_MS=750;
 let nB=0;
 async function loop(){
   let i=0,m=0,s=0,n=0,hI=0,xI=0,cyc=0,lastH=0,t0=performance.now();rc=isCan?'1':'';nB=0;
-  const midL=MID.filter(([p])=>sup(p)),slowL=SLOW.filter(([p])=>p==='42'||sup(p)),hL=HEALTH.filter(([p])=>sup(p)),xL=SPX.filter(([p])=>sup(p));
+  const midL=MID.filter(([p])=>sup(p)),slowL=SLOW.filter(([p])=>p==='42'||sup(p)),hL=HEALTH.filter(([p])=>sup(p)),xL=SPX.filter(([p])=>sup(p)),bxL=BX.filter(p=>sup(p));let bI=0;
   while(running&&dev&&dev.gatt.connected){
+    if(ONE.length&&performance.now()>=SP.until){const f=ONE.shift();try{await f();}catch(e){log('Fout in losse meting: '+e.message);}continue;}
     if(performance.now()<SP.until&&sup('0D')){
       for(const p of ['0D','0B','0D','0C']){if(!running)break;await ask(p,FN[p]);}
       if(running&&xL.length&&cyc++%3===2){const [pid,fn]=xL[xI++%xL.length];await ask(pid,fn);}
+    }else if(TST.mode){
+      for(const p of TST.list){if(!running||!TST.mode)break;if(sup(p)||p==='42')await ask(p,FN[p]);}
+      safe(testTick)();
     }else{
       for(const [pid,fn] of FAST){if(!running)break;await ask(pid,fn);}
-      if(i++%3<2&&midL.length){const [pid,fn]=midL[m++%midL.length];await ask(pid,fn);}
-      else if((val.boost||0)>0.4&&sup('0E')&&i%2===0)await ask('0E',FN['0E']);
+      if((val.boost||0)>=0.5&&bxL.length){const p=bxL[bI++%bxL.length];await ask(p,FN[p]);}
+      else if(i++%3<2&&midL.length){const [pid,fn]=midL[m++%midL.length];await ask(pid,fn);}
       else if(slowL.length){const [pid,fn]=slowL[s++%slowL.length];await ask(pid,fn);}
       if(running&&hL.length&&performance.now()-lastH>=HEALTH_MS){lastH=performance.now();const [pid,fn]=hL[hI++%hL.length];await ask(pid,fn);}
     }
@@ -537,11 +587,11 @@ async function loop(){
 }
 function stopAll(){
   tripEnd();
-  running=false;clearInterval(demoT);demoT=null;oilStop();gpsStop();clearInterval(AMB.timer);AMB.timer=null;AMB.v=null;AMB.src='';PKT.pk=null;F.lh=null;F.ema=null;F.t=null;F.fs=null;F.cutPrev=false;SP.buf=[];SP.until=0;if(SP.arm){clearArmTimers(SP.arm);SP.arm.ph='wait';SP.arm.since=null;}H.tm=null;H.ped=null;H.cthr=null;H.tank=null;H.cat=null;{const al=$('t-amb')&&$('t-amb').querySelector('.l');if(al)al.textContent='Buiten';}
+  running=false;clearInterval(demoT);demoT=null;oilStop();gpsStop();clearInterval(AMB.timer);AMB.timer=null;clearTimeout(AMB.retry);AMB.v=null;AMB.src='';tankSave();TK.est=null;TK.buf=[];TK.hi=TK.lo=null;TK.lastCorr=0;TO.on=false;TO.res=null;KS.active=false;KW=null;TST.mode=null;TST.list=[];ONE.length=0;DG.active=false;DG.cur=null;SUG.cur=null;SUG.no.clear();$('sug').classList.add('hide');PKT.pk=null;F.lh=null;F.ema=null;F.t=null;F.fs=null;F.cutPrev=false;SP.buf=[];SP.until=0;if(SP.arm){clearArmTimers(SP.arm);SP.arm.ph='wait';SP.arm.since=null;}H.tm=null;H.ped=null;H.cthr=null;H.tank=null;H.cat=null;{const al=$('t-amb')&&$('t-amb').querySelector('.l');if(al)al.textContent='Buiten';}
   try{dev&&dev.gatt.connected&&dev.gatt.disconnect();}catch(e){}
   setState('off','Niet verbonden');setBoost(null);setRpm(null);T.forEach(t=>setVal(t.k,null));setVal('speed',null);peak=null;$('peakTxt').textContent='–';checkAlerts();
 }
-$('btnConn').addEventListener('click',()=>state==='on'||state==='busy'?stopAll():connect());
+$('btnConn').addEventListener('click',()=>{unlockAudio();state==='on'||state==='busy'?stopAll():connect();});
 
 // ---------- storingscodes ----------
 let lastCodes=[];
@@ -576,38 +626,53 @@ async function sendSheet(body){
   try{const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,token})});
     const j=await res.json();log('Sheet: '+JSON.stringify(j));
     if(j.ok&&typeof j.fuelF==='number'&&j.fuelF>0.5&&j.fuelF<2){fuelF=j.fuelF;store.set('fuelF',fuelF);store.set('fuelN',j.fuelN||0);fuelNote();}
-    return j.ok?{ok:true}:{ok:false,msg:j.error||'onbekend'};}
+    if(j.ok&&j.versie!=null){store.set('scriptV',j.versie);if(j.versie<4&&!sendSheet.told){sendSheet.told=true;flash('Werk het Apps Script in je sheet bij naar versie 4 (nieuwe kolommen, Pingel en Diagnose).');}}
+    if(j.ok&&typeof j.tankL==='number'&&j.tankT){const st=store.get('tankEst',null);if((!st||j.tankT>st.t+60000)&&TK.est==null)store.set('tankEst',{L:j.tankL,t:j.tankT});}
+    if(j.ok&&j.hist){for(const [k,a] of [['katHist',j.hist.kat],['pingHist',j.hist.pingel]])if(Array.isArray(a)&&a.length>store.get(k,[]).length)store.set(k,a.map(v=>({v,t:0})));}
+    return j.ok?{ok:true,versie:j.versie}:{ok:false,msg:j.error||'onbekend'};}
   catch(e){log('Sheet-fout: '+e.message);return {ok:false,msg:e.message};}
 }
 
 // ---------- ritlog: na elke rit een samenvatting naar de sheet (tab "Saab Live") ----------
 let trip=null;
 function tripStart(){trip={start:Date.now(),dist:0,lastS:null,maxB:null,maxV:0,maxR:0,maxC:null,maxI:null,minV:null,codes:[],liters:0,maf:false,amb:null,ambSrc:'',k15:null,kSum:0,kN:0,kMin:null,
-  cPeak:null,dip:0,dipVan:null,dipNaar:null,dipSpd:null,
-  h:{knock:0,knockLast:'',wot:0,lim:0,st:{n:0,m:0,s:0},lt:{n:0,m:0,s:0},o1:{n:0,m:0,s:0},o2:{n:0,m:0,s:0},catMax:null,mafMax:0,mafSum:0,mafN:0,fuelT:0,cutT:0}};}
+  cPeak:null,dip:0,dipVan:null,dipNaar:null,dipSpd:null,dipMin:null,dipSpd2:null,spd:[],kv:[],krRun:null,krSum:0,krN:0,cool0:null,thermOpen:'',
+  h:{knock:0,knockEv:[],worst:null,wot:0,lim:0,cthrMax:0,st:{n:0,m:0,s:0},lt:{n:0,m:0,s:0},idle:{n:0,m:0,s:0},cruise:{n:0,m:0,s:0},katWins:[],catMax:null,mafMax:0,mafSum:0,mafN:0,fuelT:0,cutT:0}};
+  setTimeout(()=>{if(state==='on')selfTestQueue();},120000*TS);setTimeout(()=>{if(state==='on')selfTestQueue();},1500000*TS);}
 function tripVal(k,v){if(!trip||state!=='on'||v==null||isNaN(v))return;
   if(k==='boost')trip.maxB=trip.maxB==null?v:Math.max(trip.maxB,v);
   else if(k==='rpm')trip.maxR=Math.max(trip.maxR,v);
-  else if(k==='speed'){const now=Date.now();if(trip.lastS&&now-trip.lastS.t<10000)trip.dist+=(v+trip.lastS.v)/2*(now-trip.lastS.t)/3600000;trip.lastS={t:now,v};trip.maxV=Math.max(trip.maxV,v);}
+  else if(k==='speed'){const now=Date.now();if(trip.lastS&&now-trip.lastS.t<10000)trip.dist+=(v+trip.lastS.v)/2*(now-trip.lastS.t)/3600000;trip.lastS={t:now,v};trip.maxV=Math.max(trip.maxV,v);
+    const S=trip.spd;if(!S.length||now-S[S.length-1].t>=2000){S.push({t:now,v});while(S.length&&now-S[0].t>300000)S.shift();}
+    if(v<=80)krEnd(now);}
   else if(k==='cool'){trip.maxC=trip.maxC==null?v:Math.max(trip.maxC,v);
-    trip.cPeak=trip.cPeak==null?v:Math.max(trip.cPeak,v);{const d=trip.cPeak-v;if(d>trip.dip){trip.dip=d;trip.dipVan=trip.cPeak;trip.dipNaar=v;trip.dipSpd=val.speed==null?null:Math.round(val.speed);}}
+    const now=Date.now();if(trip.cool0==null){trip.cool0=v;if(v<40)TO.start(DG.active?'diagnose':'auto');}
+    trip.cPeak=trip.cPeak==null?v:Math.max(trip.cPeak,v);{const d=trip.cPeak-v;if(d>trip.dip){trip.dip=d;trip.dipVan=trip.cPeak;trip.dipNaar=v;trip.dipSpd=val.speed==null?null:Math.round(val.speed);
+      trip.dipMin=Math.round((now-trip.start)/60000);const a=trip.spd.filter(x=>now-x.t<=120000);trip.dipSpd2=a.length?Math.round(a.reduce((p,q)=>p+q.v,0)/a.length):null;}}
+    {const mi=Math.floor((now-trip.start)/60000);while(trip.kv.length<=mi)trip.kv.push(v);trip.kv[mi]=v;}
+    if((val.speed||0)>80){if(!trip.krRun)trip.krRun={t0:now,sum:0,n:0};trip.krRun.sum+=v;trip.krRun.n++;}
+    TO.sample(v);
     if(Date.now()-trip.start>=900000){if(trip.k15==null)trip.k15=v;trip.kSum+=v;trip.kN++;trip.kMin=trip.kMin==null?v:Math.min(trip.kMin,v);}}
   else if(k==='iat')trip.maxI=trip.maxI==null?v:Math.max(trip.maxI,v);
   else if(k==='volt'&&(val.rpm||0)>600)trip.minV=trip.minV==null?v:Math.min(trip.minV,v);}
-function tripEnd(){const t=trip;trip=null;if(!t)return;const min=(Date.now()-t.start)/60000;
+function krEnd(now){const r=trip&&trip.krRun;if(!r)return;if(now-r.t0>=180000*TS){trip.krSum+=r.sum;trip.krN+=r.n;}trip.krRun=null;}
+function tripEnd(){if(trip)krEnd(Date.now());if(KS.active)katSessionEnd();const t=trip;trip=null;if(!t)return;const min=(Date.now()-t.start)/60000;
   if(min<2||(t.dist<0.3&&t.maxR<500)){log('Rit te kort, niet opgeslagen.');return;}
   const d=new Date(t.start),p2=n=>String(n).padStart(2,'0');
   const rit={datum:d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),start:p2(d.getHours())+':'+p2(d.getMinutes()),duur:Math.round(min),afstand:Math.round(t.dist*10)/10,
     maxBoost:t.maxB==null?'':Math.round(t.maxB*100)/100,maxSnelheid:Math.round(t.maxV),maxRpm:Math.round(t.maxR),maxKoel:t.maxC??'',maxInlaat:t.maxI??'',minAccu:t.minV==null?'':Math.round(t.minV*10)/10,codes:t.codes.join(', '),
     buiten:t.amb??'',buitenBron:t.ambSrc||'',liters:t.maf?Math.round(t.liters*100)/100:'',verbruik:t.maf&&t.dist>0.5?Math.round(t.liters/t.dist*1000)/10:'',
     koel15:t.k15??'',koelGem:t.kN?Math.round(t.kSum/t.kN*10)/10:'',koelMin:t.kMin??'',
-    dip:t.dipVan==null?'':t.dip,dipVanNaar:t.dipVan==null?'':t.dipVan+' → '+t.dipNaar,dipSnelheid:t.dipSpd??'',versie:16,health:healthSummary(t,min)};
+    dip:t.dipVan==null?'':t.dip,dipVanNaar:t.dipVan==null?'':t.dipVan+' → '+t.dipNaar,dipSnelheid:t.dipSpd??'',versie:18,health:healthSummary(t,min),
+    dipMinuut:t.dipMin??'',dipSnelheid2:t.dipSpd2??'',koelKruisen:t.krN?Math.round(t.krSum/t.krN*10)/10:'',koelVerloop:t.kv.join(','),tankL:TK.est==null?'':Math.round(TK.est*10)/10,thermOpen:t.thermOpen};
+  {const kr=katRitRatio(t.h.katWins);if(kr)histAdd('katHist',kr.r);histAdd('pingHist',t.h.knock);}
+  store.set('appKm',store.get('appKm',0)+t.dist);
   if(t.maf&&t.dist>5){const l=t.liters*fuelF/t.dist*100;if(l>3&&l<30){const o=store.get('fuelAvg',null);store.set('fuelAvg',o==null?l:o+(l-o)*.3);}}
   queuePush(rit);log('Rit opgeslagen: '+rit.duur+' min, '+rit.afstand+' km.');queueInfo();flushQueue();}
 let flushing=false;
 async function flushQueue(){if(flushing||!store.get('url',''))return;flushing=true;
   try{let q=store.get('ritQueue',[]);while(q.length){const it=q[0];
-      const body=it._t==='sprint'?{type:'sprint',sprint:it.d}:it._t==='info'?{type:'info',info:it.d}:{type:'rit',rit:it};
+      const body=it._t==='sprint'?{type:'sprint',sprint:it.d}:it._t==='info'?{type:'info',info:it.d}:it._t==='pingel'?{type:'pingel',pingel:it.d}:it._t==='diag'?{type:'diag',diag:it.d}:{type:'rit',rit:it};
       const r=await sendSheet(body);
       if(!r.ok){if(/onbekend type/.test(r.msg||'')){log('Het script in je sheet is nog de oude versie; '+(it._t||'rit')+' overgeslagen. Werk Code.gs bij.');}else break;}
       q=store.get('ritQueue',[]);q.shift();store.set('ritQueue',q);}}
@@ -635,29 +700,35 @@ function renderPids(){const l=store.get('pids',null);if(!l)return;const hex=p=>p
 renderPids();
 
 // ---------- buitentemperatuur: auto (PID 46) > weer op locatie > koude start ----------
-const AMB={v:null,src:'',t:0,timer:null};
+const AMB={v:null,src:'',t:0,timer:null,retry:null,denied:false,told:false};
 const AMBR={'auto':3,'weer':2,'koude start':1};
 function setAmb(v,src){if(v==null||isNaN(v))return;if(AMB.src&&AMBR[src]<AMBR[AMB.src])return;
   AMB.v=v;AMB.src=src;AMB.t=Date.now();setVal('amb',v);const l=$('t-amb').querySelector('.l');if(l)l.textContent='Buiten ('+src+')';
   if(trip&&state==='on'){trip.amb=Math.round(v*10)/10;trip.ambSrc=src;}}
 function getPos(){return new Promise(res=>{if(GC.last&&Date.now()-GC.last.timestamp<600000)return res(GC.last);if(!navigator.geolocation)return res(null);
-  navigator.geolocation.getCurrentPosition(p=>res(p),e=>{log('Locatie: '+e.message);res(null);},{enableHighAccuracy:false,maximumAge:600000,timeout:15000});});}
-async function ambWeather(){if(sup('46')||!navigator.onLine)return;const p=await getPos();if(!p||state!=='on')return;
+  navigator.geolocation.getCurrentPosition(p=>{AMB.denied=false;res(p);},e=>{if(e.code===1)AMB.denied=true;log('Locatie: '+e.message);res(null);},{enableHighAccuracy:false,maximumAge:600000,timeout:15000});});}
+// v18: lukt het weer niet, dan elke 2 min opnieuw tot het lukt (daarna elke 30 min). Locatie geweigerd: één keer melden en stoppen.
+async function ambWeather(){clearTimeout(AMB.retry);if(sup('46')||state!=='on')return;
+  const again=(why)=>{log('Weer: '+why+', nieuwe poging over 2 min.');AMB.retry=setTimeout(ambWeather,120000);};
+  if(!navigator.onLine)return again('geen internet');
+  const p=await getPos();if(state!=='on')return;
+  if(!p){if(AMB.denied){if(!AMB.told){AMB.told=true;flash('Locatie staat uit voor Saab Live. Zet locatie aan (Chrome: slotje links van het adres → Rechten) voor de buitentemperatuur.');}log('Weer: locatie geweigerd, geen nieuwe pogingen.');return;}return again('geen locatie');}
   try{const la=p.coords.latitude.toFixed(3),lo=p.coords.longitude.toFixed(3);
     const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=temperature_2m`);const j=await r.json();
-    const v=j&&j.current&&j.current.temperature_2m;if(typeof v==='number'){setAmb(Math.round(v),'weer');log('Buitentemperatuur via weer: '+v+' °C');}}
-  catch(e){log('Weer ophalen mislukt: '+e.message);}}
+    const v=j&&j.current&&j.current.temperature_2m;if(typeof v!=='number')return again('geen temperatuur in het antwoord');
+    setAmb(Math.round(v),'weer');log('Buitentemperatuur via weer: '+v+' °C');AMB.retry=setTimeout(ambWeather,1800000);}
+  catch(e){again('ophalen mislukt ('+e.message+')');}}
 function ambStart(){clearInterval(AMB.timer);AMB.v=null;AMB.src='';
   if(sup('46'))return;
   setTimeout(()=>{if(state==='on'&&!AMB.src&&val.cool!=null&&val.iat!=null&&Math.abs(val.cool-val.iat)<=6&&val.cool<40){setAmb(Math.min(val.cool,val.iat),'koude start');log('Buitentemperatuur via koude start: '+AMB.v+' °C');}},9000);
-  setTimeout(ambWeather,4000);AMB.timer=setInterval(ambWeather,1800000);}
+  clearTimeout(AMB.retry);AMB.retry=setTimeout(ambWeather,4000);}
 
 // ---------- verbruik uit de luchtmassameter ----------
 // benzine E10: lucht/brandstof 14,1 : 1, dichtheid 745 g/L. Correcties: brandstoftrims (06/07) en gewenste lambda (44, verrijking bij vol gas).
 // Gas los in een versnelling (gasklep dicht, toeren > 1300, rijdend) = brandstofonderbreking: verbruik 0.
 const AFR=14.1,RHO=745;
 let fuelF=store.get('fuelF',1);
-const F={stft:0,ltft:0,lam:1,t:null,lh:null,ema:null,fs:null,fsT:0,cutPrev:false,minThr:store.get('minThr',null)};
+const F={stft:0,ltft:0,lam:1,t:null,lh:null,ema:null,emaT:0,fs:null,fsT:0,cutPrev:false,lastCut:0,minThr:store.get('minThr',null)};
 function onThr(v){setVal('thr',v);if((val.rpm||0)>500&&(val.rpm||0)<1100&&(val.speed||0)<3&&v>0&&(F.minThr==null||v<F.minThr)){F.minThr=v;store.set('minThr',v);}}
 // Brandstofonderbreking (gas los in een versnelling) = verbruik 0.
 // v16: eerst de brandstofsysteem-status van de auto (PID 03: "open loop" + lage belasting = onderbreking bij afremmen).
@@ -681,14 +752,17 @@ function onMaf(g,t){
   SP.mafBuf.push({t,g});if(SP.mafBuf.length>600)SP.mafBuf.shift();pkTile(g,t);
   if(trip&&state==='on'){trip.maf=true;const h=trip.h;h.mafSum+=g;h.mafN++;if(g>h.mafMax)h.mafMax=g;
     // tijd tussen twee metingen telt mee met het verbruik van de vorige meting (geen gaten meer tijdens sprintmodus; max 10 s)
-    if(F.t!=null&&F.lh!=null){const dt=t-F.t;if(dt>0&&dt<10000){trip.liters+=F.lh*dt/3600000;h.fuelT+=dt;if(F.cutPrev)h.cutT+=dt;}}}
-  F.t=t;F.lh=lh;F.cutPrev=cut;showFuelVal(lh*fuelF,val.speed);}
+    if(F.t!=null&&F.lh!=null){const dt=t-F.t;if(dt>0&&dt<10000){const dL=F.lh*dt/3600000;trip.liters+=dL;tankUse(dL*fuelF);h.fuelT+=dt;if(F.cutPrev)h.cutT+=dt;}}}
+  if(cut)F.lastCut=t;F.t=t;F.lh=lh;F.cutPrev=cut;showFuelVal(lh*fuelF,val.speed);}
 function showFuelVal(lhC,sp){const e=$('t-fuel');if(!e)return;e.classList.remove('na');
-  const span=e.querySelector('span'),u=e.querySelector('small'),bar=e.querySelector('i');
-  if(sp!=null&&sp>5){const inst=Math.min(99.9,lhC/sp*100);F.ema=F.ema==null?inst:F.ema+(inst-F.ema)*.35;span.textContent=F.ema.toFixed(1).replace('.',',');u.textContent='L/100';bar.style.width=Math.min(100,F.ema/20*100)+'%';}
-  else{F.ema=null;span.textContent=lhC.toFixed(1).replace('.',',');u.textContent='L/u';bar.style.width=Math.min(100,lhC/4*100)+'%';}
-  const s=$('fuelS');if(s){const tt='';
-    if(trip&&trip.maf&&trip.dist>0.5){const L=trip.liters*fuelF;s.textContent='rit '+(L/trip.dist*100).toFixed(1).replace('.',',')+tt;}else s.textContent=(state==='demo'?'demo':'rit: na 0,5 km')+tt;}}
+  const span=e.querySelector('span'),u=e.querySelector('small'),bar=e.querySelector('i'),lab=e.querySelector('.l'),s=$('fuelS'),now=performance.now(),fm=v=>v.toFixed(1).replace('.',',');
+  const inst=sp!=null&&sp>5?Math.min(99.9,lhC/sp*100):null;
+  if(inst!=null){const a=F.ema==null||!F.emaT?1:1-Math.exp(-(now-F.emaT)/5000);F.ema=F.ema==null?inst:F.ema+(inst-F.ema)*a;}else F.ema=null;F.emaT=now;
+  const rit=trip&&trip.maf&&trip.dist>0.5?trip.liters*fuelF/trip.dist*100:(state==='demo'?7.9:null);
+  if(rit!=null){span.textContent=fm(rit);u.textContent='L/100';lab.textContent='Verbruik (rit)';bar.style.width=Math.min(100,rit/20*100)+'%';}
+  else if(F.ema!=null){span.textContent=fm(F.ema);u.textContent='L/100';lab.textContent='Verbruik (nu)';bar.style.width=Math.min(100,F.ema/20*100)+'%';}
+  else{span.textContent=fm(lhC);u.textContent='L/u';lab.textContent='Verbruik (nu)';bar.style.width=Math.min(100,lhC/4*100)+'%';}
+  if(s)s.textContent=rit!=null?(F.ema!=null?'nu '+fm(F.ema):'nu '+fm(lhC)+' L/u'):(state==='demo'?'demo':'rit: na 0,5 km');}
 function fuelNote(){const n=store.get('fuelN',0);$('fuelNote').textContent='Verbruik-kalibratie: factor '+fuelF.toFixed(3).replace('.',',')+(n?` (op basis van ${n} tankperiode${n>1?'s':''})`:' (nog niet geijkt; wordt vanzelf berekend uit je tankbeurten zodra een tankperiode voor minstens de helft met Saab Live is gereden)')+'.';}
 fuelNote();
 
@@ -699,61 +773,193 @@ const wf=(o,x)=>{o.n++;const d=x-o.m;o.m+=d/o.n;o.s+=d*(x-o.m);};
 const sd=o=>o.n>1?Math.sqrt(o.s/(o.n-1)):null;
 const hOn=()=>trip&&state==='on';
 const closedLoop=()=>F.fs!=null&&(F.fs&2)!==0&&performance.now()-F.fsT<5000;
-function onTrim(k,v){if(k==='s')F.stft=v;else F.ltft=v;if(hOn()&&closedLoop()&&(val.cool||0)>=70)wf(k==='s'?trip.h.st:trip.h.lt,v);}
-// Pingelen: zakt de ontsteking onder turbodruk in korte tijd 4° of meer terwijl druk en toerental niet zakken, dan heeft de klopregeling ingegrepen.
-function onTiming(deg,t){const p=H.tm;H.tm={v:deg,t,b:val.boost,r:val.rpm};
-  if(!p||t-p.t>2000||(val.boost||0)<0.4||(p.b||0)<0.3||(val.rpm||0)<2000)return;
-  if(deg<=p.v-4&&(val.boost||0)>=(p.b||0)-0.1&&(val.rpm||0)>=(p.r||0)-100){
-    if(hOn()){trip.h.knock++;trip.h.knockLast=new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})+' bij '+(val.boost||0).toFixed(2).replace('.',',')+' bar';}
-    if(SP.arm&&SP.arm.ph==='run')SP.arm.knock++;
-    log('Ontsteking viel terug van '+p.v+'° naar '+deg+'° onder '+(val.boost||0).toFixed(2)+' bar (mogelijk pingelen).');}}
-// Koppelbegrenzer: gaspedaal (bijna) helemaal in, maar de motorcomputer opent de gasklep niet volledig.
-function onPed(v,t){H.ped=v;H.pedT=t;if(v>H.pedMax&&v<=100){H.pedMax=v;store.set('pedMax',v);}limCheck(t);}
+function onCat(v){H.cat=v;if(hOn())trip.h.catMax=trip.h.catMax==null?v:Math.max(trip.h.catMax,v);}
+// ---------- planner: testmodus en losse metingen (v18) ----------
+// TST.mode = test met voorrang (kat-venster, laadspanning, stationair, vol-gastrek). ONE = losse metingen tussendoor (zelftest ECU).
+const TST={mode:null,list:[],t0:0,until:0,on:null,end:null};
+const ONE=[];
+function testStart(mode,ms,on,end){TST.mode=mode;TST.list=TL[mode];TST.t0=performance.now();TST.until=TST.t0+ms;TST.on=on||null;TST.end=end||null;log('Test met voorrang: '+mode);}
+function testStop(ok){if(!TST.mode)return;const m=TST.mode,end=TST.end;TST.mode=null;TST.list=[];TST.on=null;TST.end=null;if(end)safe(end)(ok);log('Test klaar: '+m+(ok?'':' (afgebroken)'));}
+function testTick(){if(!TST.mode)return;if(performance.now()<SP.until){testStop(false);return;}if(TST.on){const r=TST.on();if(r==='stop'){testStop(false);return;}if(r==='done'){testStop(true);return;}}if(performance.now()>=TST.until)testStop(true);}
+const TS=window.__saabTimeScale||1;// alleen voor de test op de computer (tijden korter); op de telefoon altijd 1
+const med=a=>{if(!a.length)return null;const b=a.slice().sort((x,y)=>x-y),k=b.length>>1;return b.length%2?b[k]:(b[k-1]+b[k])/2;};
+const LB=[];// belasting-geschiedenis voor "stabiel"
+function rangeOf(buf,ms,key){const e=buf[buf.length-1];if(!e)return null;let mn=1e9,mx=-1e9,old=false;for(let k=buf.length-1;k>=0&&e.t-buf[k].t<=ms;k--){const v=key?buf[k][key]:buf[k].v;mn=Math.min(mn,v);mx=Math.max(mx,v);if(e.t-buf[k].t>=ms*.8)old=true;}return old?mx-mn:null;}
+
+// ---------- brandstofcorrecties: stationair tegenover kruisen (valse lucht) ----------
+function onTrim(k,v){if(k==='s')F.stft=v;else F.ltft=v;if(!hOn()||!closedLoop()||(val.cool||0)<75)return;const tot=F.stft+F.ltft;
+  wf(k==='s'?trip.h.st:trip.h.lt,v);
+  if(k==='l'){if((val.speed||0)<2&&(val.rpm||0)>500&&(val.rpm||0)<1100)wf(trip.h.idle,tot);else if((val.speed||0)>60&&stableDriving())wf(trip.h.cruise,tot);}
+  if(DG.active&&DG.cur&&DG.cur.id==='stil'&&DG.cur.ph==='idle'&&k==='l')DG.cur.trims.push(tot);
+  if(DG.active&&DG.cur&&DG.cur.id==='kruis'&&k==='l'&&stableDriving())DG.cur.trims.push(tot);}
+function valseLucht(idle,cruise){if(idle==null||cruise==null)return {txt:'Nog niet genoeg metingen (stationair én kruisen nodig).',cls:'na'};
+  if(idle>=15&&idle-cruise>=6)return {txt:'Valse lucht zeer waarschijnlijk (vacuümlek of carterontluchting): stationair +'+f1(idle)+'%, kruisen '+sg(cruise)+'%.',cls:'bad'};
+  if(idle>=10&&idle-cruise>=6)return {txt:'Valse lucht waarschijnlijk (vacuümlek of carterontluchting): stationair +'+f1(idle)+'%, kruisen '+sg(cruise)+'%.',cls:'warn'};
+  if(cruise>=10&&idle<5)return {txt:'Te arm bij belasting, stationair normaal: luchtmassameter laten controleren.',cls:'warn'};
+  if(Math.abs(idle)<=8&&Math.abs(cruise)<=8)return {txt:'In orde: stationair '+sg(idle)+'%, kruisen '+sg(cruise)+'%.',cls:''};
+  return {txt:'Opvallend: stationair '+sg(idle)+'%, kruisen '+sg(cruise)+'%. Blijven volgen.',cls:'warn'};}
+const sg=v=>(v>=0?'+':'')+f1(v);
+
+// ---------- pingelen (v18, streng) ----------
+// Telt alleen als twee ontstekingsmetingen < 1 s uit elkaar liggen, de turbodruk ≤ 0,08 bar en het toerental ≤ 150 tpm verschillen,
+// het gaspedaal stabiel is (±3 %), bij ≥ 0,5 bar en ≥ 2000 tpm, en de ontsteking ≥ 4° terugvalt. Bij oplopende druk trekt Trionic de ontsteking normaal terug: dat telt dus niet.
+const PB=[];
+function pedStable(t0,t1){const a=PB.filter(x=>x.t>=t0-700&&x.t<=t1+50);if(!a.length)return false;let mn=1e9,mx=-1e9;a.forEach(x=>{mn=Math.min(mn,x.v);mx=Math.max(mx,x.v);});return mx-mn<=3;}
+function onTiming(deg,t){const p=H.tm,b=val.boost,r=val.rpm;H.tm={v:deg,t,b,r};
+  if(!p||b==null||r==null||p.b==null||p.r==null)return;
+  if(t-p.t>1000||Math.abs(b-p.b)>0.08||Math.abs(r-p.r)>150||b<0.5||p.b<0.5||r<2000)return;
+  if(deg>p.v-4||!pedStable(p.t,t))return;
+  const now=new Date(),p2=n=>String(n).padStart(2,'0'),bron=performance.now()<SP.until?'sprint':DG.active?'diagnose':'rit';
+  const ev={datum:now.getFullYear()+'-'+p2(now.getMonth()+1)+'-'+p2(now.getDate()),tijd:p2(now.getHours())+':'+p2(now.getMinutes())+':'+p2(now.getSeconds()),tpm:Math.round(r),boost:Math.round(b*100)/100,
+    inlaat:val.iat??'',koel:val.cool??'',voor:p.v,na:deg,gas:H.ped==null?'':Math.round(H.ped),bron};
+  if(hOn()){const h=trip.h;h.knock++;h.knockEv.push(ev);if(!h.worst||p.v-deg>h.worst.voor-h.worst.na)h.worst=ev;}
+  if(SP.arm&&SP.arm.ph==='run')SP.arm.knock++;
+  if(DG.active&&DG.cur&&DG.cur.id==='vermogen')DG.cur.knock++;
+  if(state==='on'){queuePush({_t:'pingel',d:ev});flushQueue();}
+  log('Ontsteking terug van '+p.v+'° naar '+deg+'° bij '+b.toFixed(2)+' bar, '+Math.round(r)+' tpm (mogelijk pingelen).');}
+function pingelOordeel(n){const hist=histList('pingHist').slice(0,10),ritten=hist.filter(x=>x>0).length+(n>0?1:0);
+  if(n>=4||ritten>=3)return {cls:'bad',txt:n+'× deze rit'+(ritten>=3?', en in '+ritten+' van de laatste ritten':'')+'. Laat het nakijken (benzine, inlaatlucht, software).'};
+  if(n>=2)return {cls:'warn',txt:n+'× deze rit. Let op inlaatluchttemperatuur en benzine (E95 of E98).'};
+  if(n===1)return {cls:'',txt:'1× deze rit. Kan een enkele keer voorkomen.'};
+  return {cls:'',txt:'Geen tekenen van pingelen deze rit.'};}
+
+// ---------- koppelbegrenzer (v18, relatief) ----------
+// Begrensd = gewenste gasklep (4C) < 85 % van het gemeten maximum bij vol gas (95e percentiel van minimaal 10 vol-gasmetingen).
+H.cthrW=store.get('cthrW',[]);
+function cthrMax(){const a=H.cthrW.slice().sort((x,y)=>x-y);return a.length>=10?a[Math.min(a.length-1,Math.floor(.95*(a.length-1)))]:null;}
+function onPed(v,t){H.ped=v;H.pedT=t;PB.push({t,v});while(PB.length&&t-PB[0].t>4000)PB.shift();if(v>H.pedMax&&v<=100){H.pedMax=v;store.set('pedMax',v);}limCheck(t);}
 function onCthr(v,t){H.cthr=v;H.cthrT=t;limCheck(t);}
 function limCheck(t){if(H.ped==null||H.cthr==null||Math.abs(H.pedT-H.cthrT)>1500||H.pedMax<30||(val.rpm||0)<1500)return;
   if(H.ped<H.pedMax*.9){H.limNow=null;return;}
-  const lim=H.cthr<80;H.limNow=lim;H.limT=t;
+  H.cthrW.push(H.cthr);if(H.cthrW.length>50)H.cthrW.shift();if(H.cthrW.length%5===0)store.set('cthrW',H.cthrW);
+  if(hOn())trip.h.cthrMax=Math.max(trip.h.cthrMax||0,H.cthr);
+  const mx=cthrMax();if(mx==null){H.limNow='leer';H.limT=t;return;}
+  const lim=H.cthr<mx*.85;H.limNow=lim;H.limT=t;
   if(hOn()){trip.h.wot++;if(lim)trip.h.lim++;}
-  if(SP.arm&&SP.arm.ph==='run'){SP.arm.wot++;if(lim)SP.arm.lim++;}}
-function onO2(n,v){H['o'+n]=v;if(hOn()&&closedLoop()&&(val.cool||0)>=75&&(val.speed||0)>20)wf(trip.h['o'+n],v);}
-function onCat(v){H.cat=v;if(hOn())trip.h.catMax=trip.h.catMax==null?v:Math.max(trip.h.catMax,v);}
-function tankInfo(){if(H.tank==null||Date.now()-H.tankT>600000)return null;const L=H.tank*TANK_L/100;
-  const l100=(trip&&trip.maf&&trip.dist>20)?trip.liters*fuelF/trip.dist*100:store.get('fuelAvg',null)||9;
-  return {pct:Math.round(H.tank),L:Math.round(L),km:Math.max(0,Math.round(L/l100*100/10)*10),l100};}
+  if(SP.arm&&SP.arm.ph==='run'){SP.arm.wot++;if(lim)SP.arm.lim++;}
+  if(DG.active&&DG.cur&&DG.cur.id==='vermogen'){DG.cur.wot++;if(lim)DG.cur.lim++;}}
+
+// ---------- katalysator (v18): kat-venster ----------
+// Alleen bij stabiel kruisen: 60–130 km/u, ±5 km/u en belasting stabiel over 10 s, koelvloeistof ≥ 75 °C, closed loop (status vers),
+// ≥ 15 s na de laatste brandstofonderbreking. Dan 20 s lang de sondes snel lezen (testmodus). Per venster: kruisingen van 0,45 V per sonde
+// (switch-ratio = sonde 2 / sonde 1) en spreiding (sd-ratio). Gezond < 0,2. Pas een uitslag bij ≥ 2 geldige vensters; kleur pas bij ≥ 3 ritten.
+const KS={active:false,until:0,need:3,done:0,src:'',wins:[]};let KW=null;
+function onO2(n,v,t){H['o'+n]=v;if(TST.mode==='kat'&&KW)KW['s'+n].push(v);}
+function katCond(entry){const v=val.speed||0;if(v<60||v>130||(val.cool||0)<75||performance.now()<SP.until||SP.arm||H.katOff)return false;
+  const rs=rangeOf(SP.buf,10000),rl=rangeOf(LB,10000);if(rs==null||rs>10||rl==null||rl>15)return false;
+  const fsAge=performance.now()-F.fsT;if(F.fs==null||!(F.fs&2)||fsAge>(entry?2500:1000))return false;
+  return performance.now()-(F.lastCut||0)>=15000;}
+function katKick(){if(!KS.active||TST.mode||state!=='on')return;
+  if(performance.now()>KS.until){katSessionEnd();return;}
+  if(!katCond(true))return;
+  const v0=val.speed;KW={s1:[],s2:[],t0:performance.now(),v0};
+  testStart('kat',20000,()=>{if(Math.abs((val.speed||0)-v0)>5||(F.fs!=null&&!(F.fs&2)&&performance.now()-F.fsT<1000)||performance.now()-(F.lastCut||0)<15000)return 'stop';},ok=>{const w=ok?katWindow(KW):null;KW=null;
+    if(!w){log('Kat-venster ongeldig'+(ok?'':' (omstandigheden veranderden)')+'.');return;}
+    KS.wins.push(w);KS.done++;if(hOn())trip.h.katWins.push(w);beep(1100,60,.15);log('Kat-venster '+KS.done+': switch '+(w.sw==null?'–':w.sw.toFixed(2))+', sd '+(w.sdr==null?'–':w.sdr.toFixed(2))+', '+w.hz.toFixed(1)+' Hz');
+    if(KS.done>=KS.need)katSessionEnd();});}
+function katWindow(w){const a=w.s1,b=w.s2,dur=(performance.now()-w.t0)/1000,hz=Math.min(a.length,b.length)/dur;if(hz<3||dur<15)return null;
+  const cross=x=>{let c=0;for(let k=1;k<x.length;k++)if((x[k-1]-.45)*(x[k]-.45)<0)c++;return c;};
+  const sdv=x=>{const m=x.reduce((p,q)=>p+q,0)/x.length;return Math.sqrt(x.reduce((p,q)=>p+(q-m)**2,0)/(x.length-1));};
+  const c1=cross(a),c2=cross(b),s1=sdv(a),s2=sdv(b);
+  return {hz,dur,c1,c2,sw:c1/dur>=0.3?c2/c1:null,sdr:s1>0.05?s2/s1:null,front:c1/dur>=0.3};}
+function katRitRatio(wins){if(!wins||wins.length<2)return null;const sw=wins.map(w=>w.sw).filter(x=>x!=null),sd=wins.map(w=>w.sdr).filter(x=>x!=null);
+  return sw.length>=2?{r:med(sw),soort:'switch'}:sd.length>=2?{r:med(sd),soort:'sd'}:null;}
+function katOordeel(){const rit=trip?katRitRatio(trip.h.katWins):null,hist=histList('katHist').slice(0,9);const all=(rit?[rit.r]:[]).concat(hist);
+  const self=H.self||{};const ecuOk=self.catKlaar===true&&!self.p0420;
+  if(H.katOff)return {cls:'na',v:'–',txt:'Sonde na de kat niet gevonden (PID 13): meting uit.'};
+  if(!rit&&!hist.length)return {cls:'na',v:'–',txt:'Onvoldoende data: nog geen 2 geldige vensters (stabiel kruisen 60–130 km/u).'+(ecuOk?' ECU-zelftest kat: in orde.':'')};
+  if(all.length<3)return {cls:'',v:rit?f2(rit.r):'–',txt:(rit?'Deze rit '+f2(rit.r)+' ('+rit.soort+'-ratio). ':'')+'Nog '+(3-all.length)+' rit(ten) nodig voor een oordeel.'+(ecuOk?' ECU-zelftest kat: in orde.':'')};
+  const m=med(all);let cls=m>0.8?'bad':m>0.5?'warn':'';if(cls==='bad'&&ecuOk)cls='warn';
+  return {cls,v:f2(m),txt:'Mediaan laatste '+all.length+' ritten: '+f2(m)+(m<0.2?' (gezond).':m<=0.5?' (in orde).':m<=0.8?' (kat werkt minder goed).':' (kat slecht).')+(ecuOk?' ECU-zelftest kat: in orde, geen P0420.':self.p0420?' ECU meldt P0420.':'')};}
+const f2=v=>v.toFixed(2).replace('.',',');
+function katSessionStart(src){KS.active=true;KS.until=performance.now()+(src==='diagnose'?20*60000:10*60000)*TS;KS.need=3;KS.done=0;KS.src=src;KS.wins=[];log('Kat-test gestart ('+src+').');}
+function katSessionEnd(){if(!KS.active)return;KS.active=false;SUG.no.add('kat');SUG.last=performance.now();const r=katRitRatio(KS.wins);
+  if(KS.src!=='diagnose'){if(r){diagDone('kat',{soort:'Kat-test',katVensters:KS.wins.length,katSwitch:r.soort==='switch'?round2(r.r):'',katSd:round2(med(KS.wins.map(w=>w.sdr).filter(x=>x!=null))??NaN),ecuKat:ecuTxt()},'Kat-test: '+f2(r.r),r.r>0.8?'bad':r.r>0.5?'warn':'');say('Kattest klaar.');}
+    else say('Kattest niet gelukt, te weinig stabiele stukken.');}}
+const round2=v=>v==null||isNaN(v)?'':Math.round(v*100)/100;
+setInterval(()=>safe(katKick)(),1000);
+
+// ---------- zelftest ECU (01, 41, 13, codes 03/07) ----------
+function selfTestQueue(){ONE.push(selfTest);}
+async function selfTest(){const r={};
+  const b01=sup('01')?pidBytes(await cmd('0101',2500),'01'):null;if(b01&&b01.length>=4){const [A,B,C,D]=b01;r.mil=!!(A&0x80);r.n=A&0x7f;if(!(B&8)&&(C&1))r.catKlaar=!(D&1);}
+  const b41=sup('41')?pidBytes(await cmd('0141',2500),'41'):null;if(b41&&b41.length>=4){const C=b41[2],D=b41[3];if(C&1)r.catRit=!(D&1);}
+  const b13=sup('13')?pidBytes(await cmd('0113',2500),'13'):null;if(b13&&b13.length){r.sens=b13[0];H.katOff=!(b13[0]&2);if(H.katOff)log('PID 13: geen sonde na de kat (bank 1 sonde 2) gemeld.');}
+  const c=[...dtcs(await cmd('03',3000),'43'),...dtcs(await cmd('07',3000),'47')];r.codes=[...new Set(c)];r.p0420=r.codes.includes('P0420');r.t=Date.now();
+  H.self=r;log('Zelftest ECU: kat '+(r.catKlaar==null?'onbekend':r.catKlaar?'klaar':'niet klaar')+', codes: '+(r.codes.join(', ')||'geen'));return r;}
+async function histRead(){const g=async p=>sup(p)?pidBytes(await cmd('01'+p,3000),p):null;const b21=await g('21'),b30=await g('30'),b31=await g('31'),r={};
+  if(b21&&b21.length>1)r.kmMil=b21[0]*256+b21[1];if(b30)r.wu=b30[0];if(b31&&b31.length>1)r.km=b31[0]*256+b31[1];return r;}
+const ecuTxt=()=>{const s=H.self||{};return s.catKlaar==null?'onbekend':(s.catKlaar?'klaar':'niet klaar')+(s.p0420?', P0420':', geen P0420');};
+// ---------- tank (v18): berekend uit het verbruik, de vlotter stuurt alleen langzaam bij ----------
+// Startpunt = laatst berekende inhoud (als de vlotter binnen 5 L zit), anders de mediaan van de vlotter.
+// Daarna: inhoud − opgetelde benzine (met kalibratiefactor). Vlotter corrigeert ±5 % van het verschil per minuut, alleen bij stabiel rijden.
+// Getankt = vlotter >5 L hoger gedurende 30 s; berekening >5 L te hoog gedurende 2 min = terug naar de vlotter.
+const TK={est:null,buf:[],hi:null,lo:null,lastSave:0,lastCorr:0};
+const tkMedian=()=>{const a=TK.buf.map(x=>x.L).sort((x,y)=>x-y);return a.length?a[Math.floor(a.length/2)]:null;};
+function stableDriving(){const B=SP.buf;if(B.length<4||(val.speed||0)<15||performance.now()<SP.until)return false;const e=B[B.length-1];let mn=1e9,mx=-1e9,old=false;
+  for(let k=B.length-1;k>=0&&e.t-B[k].t<=10000;k--){mn=Math.min(mn,B[k].v);mx=Math.max(mx,B[k].v);if(e.t-B[k].t>=8000)old=true;}return old&&mx-mn<=10;}
+function onTankSensor(pct){if(!(pct>=0&&pct<=100))return;const L=pct*TANK_L/100,now=Date.now();
+  H.tank=pct;H.tankT=now;TK.buf.push({L,t:now});if(TK.buf.length>10)TK.buf.shift();
+  if(TK.buf.length<3){if(TK.est==null)tankShow();return;}
+  const m=tkMedian();
+  if(TK.est==null){const st=store.get('tankEst',null);TK.est=st&&Math.abs(st.L-m)<=5&&now-st.t<14*864e5?st.L:m;log('Tank: start '+TK.est.toFixed(1)+' L ('+(st&&TK.est===st.L?'laatst berekend':'vlotter')+')');}
+  else{const stab=stableDriving();
+    if(m>TK.est+5){TK.hi=TK.hi||now;if(now-TK.hi>=30000&&stab){TK.est=m;TK.hi=null;log('Tank: getankt herkend → '+m.toFixed(1)+' L');}}else TK.hi=null;
+    if(m<TK.est-5){TK.lo=TK.lo||now;if(now-TK.lo>=120000&&stab){TK.est=m;TK.lo=null;log('Tank: bijgesteld naar de vlotter → '+m.toFixed(1)+' L');}}else TK.lo=null;
+    if(stab&&TK.lastCorr)TK.est+=(m-TK.est)*(1-Math.pow(.95,(now-TK.lastCorr)/60000));
+    TK.lastCorr=now;}
+  tankShow();}
+function tankUse(L){if(TK.est!=null&&L>0)TK.est=Math.max(0,TK.est-L);}
+function tankSave(){if(TK.est!=null)store.set('tankEst',{L:Math.round(TK.est*10)/10,t:Date.now()});}
+function tankInfo(){const L=TK.est!=null?TK.est:(TK.buf.length?tkMedian():null);if(L==null)return null;const l100=store.get('fuelAvg',null)||9;
+  return {L,pct:Math.round(L/TANK_L*100),km:Math.max(0,Math.round(L/l100*100/10)*10),l100,flo:tkMedian(),calc:TK.est!=null};}
+function tankShow(){const tk=tankInfo();if(!tk)return;setVal('tank',Math.round(tk.L));const l=$('t-tank')&&$('t-tank').querySelector('.l');if(l)l.textContent='Tank ≈'+tk.km+' km';
+  if(TK.est!=null&&Date.now()-TK.lastSave>60000){TK.lastSave=Date.now();tankSave();}}
+setInterval(()=>{if(state==='on'&&TK.est!=null)tankShow();},5000);
 function catIndex(h){const a=sd(h.o1),b=sd(h.o2);return h.o1.n>=10&&h.o2.n>=10&&a>0.05?b/a:null;}
 const pk=g=>Math.round(g*1.25);
-function healthSummary(t,min){const h=t.h,r1=x=>Math.round(x*10)/10;
+function healthSummary(t,min){const h=t.h,r1=x=>Math.round(x*10)/10,kr=katRitRatio(h.katWins),w=h.worst;
+  const swm=med(h.katWins.map(x=>x.sw).filter(x=>x!=null)),sdm=med(h.katWins.map(x=>x.sdr).filter(x=>x!=null));
   return {duur:Math.round(min),stGem:h.st.n?r1(h.st.m):'',ltGem:h.lt.n?r1(h.lt.m):'',knock:h.knock,wot:h.wot,lim:h.lim,
-    kat:catIndex(h)==null?'':Math.round(catIndex(h)*100)/100,katMax:h.catMax==null?'':Math.round(h.catMax),pk:h.mafMax?pk(h.mafMax):'',
-    mafGem:h.mafN?r1(h.mafSum/h.mafN):'',cut:h.fuelT?Math.round(h.cutT/h.fuelT*100):'',tank:H.tank==null?'':Math.round(H.tank),baro,dip:t.dipVan==null?'':t.dip};}
+    kat:kr?round2(kr.r):'',katMax:h.catMax==null?'':Math.round(h.catMax),pk:h.mafMax?pk(h.mafMax):'',
+    mafGem:h.mafN?r1(h.mafSum/h.mafN):'',cut:h.fuelT?Math.round(h.cutT/h.fuelT*100):'',tank:H.tank==null?'':Math.round(H.tank),baro,dip:t.dipVan==null?'':t.dip,
+    katVensters:h.katWins.length,katHz:h.katWins.length?r1(h.katWins.reduce((p,q)=>p+q.hz,0)/h.katWins.length):'',katSwitch:swm==null?'':round2(swm),katSd:sdm==null?'':round2(sdm),
+    ecuKat:H.self?ecuTxt():'',cthrMax:h.cthrMax?Math.round(h.cthrMax):'',
+    pingelErgste:w?w.tijd+': '+w.voor+'→'+w.na+'° bij '+w.boost+' bar, '+w.tpm+' tpm, inlaat '+w.inlaat+' °C':'',
+    corrStat:h.idle.n>=5?r1(h.idle.m):'',corrKruis:h.cruise.n>=5?r1(h.cruise.m):'',tankL:TK.est==null?'':Math.round(TK.est*10)/10};}
+// geschiedenis per rit (kat-ratio, pingel) op deze telefoon + aangevuld vanuit de sheet (ping)
+function histList(k){return store.get(k,[]).map(x=>x.v);}
+function histAdd(k,v){const a=store.get(k,[]);a.unshift({v,t:Date.now()});store.set(k,a.slice(0,20));}
 const f1=v=>v.toFixed(1).replace('.',',');
 function hc(id,title,v,unit,st,cls,why){return `<div class="hc ${cls||''}" id="${id}"><h3>${title}</h3><div class="hv">${v}${unit?'<small>'+unit+'</small>':''}</div><p class="st">${st}</p><details><summary>Waarom?</summary>${why}</details></div>`;}
 function renderHealth(){const g=$('hgrid');if(!g||$('tab-health').classList.contains('hide'))return;
   const open=new Set([...g.querySelectorAll('details[open]')].map(d=>d.parentElement.id));
   const live=state==='on'||state==='demo',h=trip&&trip.h,c=[];
   const tk=tankInfo();
-  c.push(hc('h-tank','Tank',tk?tk.L:'–',tk?'L ('+tk.pct+'%)':'',tk?'Actieradius ≈ '+tk.km+' km bij '+f1(tk.l100)+' L/100 ('+(trip&&trip.dist>20?'deze rit':'gemiddeld')+')':'Nog niet gelezen (PID 2F).',tk?(tk.km<80?'warn':''):'na',
-    'Brandstofniveau uit de tankmeter van de auto (tank 58 L). De actieradius gebruikt het geijkte verbruik van deze rit (na 20 km) of je gemiddelde. De tankmeter is bij een bijna lege of volle tank minder precies.'));
-  const dipTxt=trip&&trip.dipVan!=null&&trip.dip>0?'Grootste daling: −'+trip.dip+' °C ('+trip.dipVan+' → '+trip.dipNaar+(trip.dipSpd!=null?' bij '+trip.dipSpd+' km/u':'')+')':'Nog geen daling gemeten deze rit.';
-  c.push(hc('h-koel','Koelvloeistof / thermostaat',val.cool!=null?val.cool:'–','°C',dipTxt,trip&&trip.dip>=4&&(trip.dipVan||0)<95?'warn':'',
-    'Een goede thermostaat houdt de koelvloeistof warm rijdend rond 88–95 °C. Zakt de temperatuur bij constante snelheid (rijwind koelt de radiateur), dan staat de thermostaat te vroeg of te ver open. De grootste daling over de hele rit gaat naar de sheet (kolom T–V) en de Master App.'));
-  const tmS=H.tm&&performance.now()-H.tm.t<20000;
-  c.push(hc('h-knock','Pingelen (ontsteking)',tmS?f1(H.tm.v):'–','°',h?(h.knock?h.knock+'× duidelijke terugval deze rit (laatst '+h.knockLast+')':'Geen tekenen van pingelen deze rit.'):'Niet verbonden.',h&&h.knock>=3?'bad':h&&h.knock?'warn':(tmS?'':'na'),
-    'Bij pingelen (te vroege verbranding) haalt de motorcomputer de ontsteking terug. De app telt het als de ontsteking onder turbodruk in korte tijd 4° of meer zakt terwijl druk en toerental gelijk blijven. Een enkele keer kan bij warm weer of slechte benzine; vaak terugkerend: andere benzine proberen of DionHPT laten kijken. Dit is een schatting; echte klopdata leest alleen Trionic-software of een Tech2.'));
-  const limS=H.limNow!=null&&performance.now()-H.limT<10000,limPct=h&&h.wot>=3?Math.round(h.lim/h.wot*100):null;
-  c.push(hc('h-lim','Koppelbegrenzer',limS?(H.limNow?'Actief':'Vrij'):'–','',limPct!=null?'Vol gas deze rit: '+limPct+'% van de metingen begrensd ('+h.wot+' metingen).':'Nog geen vol gas gemeten deze rit.',limS&&H.limNow?'warn':(limS?'':'na'),
-    'Je software staat op 350 Nm, de grens van je F35 5-bak. Vooral in de 1e en 2e versnelling knijpt de motorcomputer dan het koppel af. De app ziet dat als het gaspedaal (bijna) helemaal in is, terwijl de gewenste gasklep onder 80% blijft. Let op: Trionic begrenst soms ook via een lagere turbodruk met de gasklep open; dat zie je hier niet.'));
-  const st=h&&h.st.n?h.st.m:null,lt=h&&h.lt.n?h.lt.m:null,tot=(st??0)+(lt??0);
-  c.push(hc('h-trim','Brandstofcorrecties',live?(F.ltft>=0?'+':'')+f1(F.ltft):'–','% lang',lt!=null?'Gemiddeld deze rit: kort '+(st>=0?'+':'')+f1(st)+'%, lang '+(lt>=0?'+':'')+f1(lt)+'%. '+(lt>10||tot>15?'Te veel lucht: vacuümlek of vuile luchtmassameter?':lt<-10||tot<-15?'Te rijk: lekkende injector of sensor?':'In orde.'):'Wordt gemeten zodra de motor warm is.',lt!=null&&(Math.abs(lt)>10||Math.abs(tot)>15)?'warn':(live?'':'na'),
-    'De motorcomputer corrigeert de hoeveelheid benzine op basis van de lambdasonde. Tot ±5% is normaal, ±10% is een aandachtspunt. Lang (+) boven 10% wijst meestal op valse lucht (vacuümlek, zoals in oktober 2025 al eens getest met een rooktest) of een vuile luchtmassameter.'));
-  const ci=h?catIndex(h):null;
-  c.push(hc('h-cat','Katalysator',ci!=null?f1(ci*10):'–',ci!=null?'index':'',ci==null?'Meet tijdens warm rijden (ongeveer 1–2 minuten).':ci<=.35?'In orde: sonde na de kat blijft rustig.':ci<=.7?'Matig: de kat werkt minder goed.':'Slecht: sonde na de kat schommelt bijna net zo als ervoor.',ci==null?'na':ci>.7?'bad':ci>.35?'warn':'',
-    'Index = hoeveel de lambdasonde ná de katalysator schommelt ten opzichte van de sonde ervóór (×10). Een gezonde kat vlakt het signaal af (index onder 3,5). Loopt het op richting 7–10, dan is de kat aan het opraken; de APK kan dan afkeuren. Grove indicatie bij deze meetsnelheid.'+(H.cat!=null?' Katalysatortemperatuur nu ≈ '+Math.round(H.cat)+' °C.':'')));
-  const mx=h&&h.mafMax?h.mafMax:0;
-  c.push(hc('h-pk','Vermogen (schatting)',mx?pk(mx):'–','pk max',mx?'Op basis van ' +Math.round(mx)+' g/s luchtmassa (hoogste deze rit).':'Nog geen meting deze rit.',mx?'':'na',
-    'Ruwe schatting: ongeveer 1,25 pk per gram lucht per seconde. Goed om je eigen ritten en sprints te vergelijken (bijvoorbeeld voor en na de Aero-turbo), geen rollenbank (±10–15%). Je software staat op 230 pk.'));
+  c.push(hc('h-tank','Tank',tk?Math.round(tk.L):'–',tk?'L':'',tk?'Actieradius ≈ '+tk.km+' km bij '+f1(tk.l100)+' L/100 gemiddeld.'+(tk.flo!=null?' Vlotter nu '+Math.round(tk.flo)+' L.':'')+(tk.calc?'':' (nog geen berekening, vlotter)'):'Nog niet gelezen (PID 2F).',tk?(tk.km<80?'warn':''):'na',
+    'De tankinhoud wordt berekend: startpunt min de benzine die de app optelt (met de kalibratiefactor uit je tanklog). De vlotter in de tank klotst bij optrekken, remmen en bochten; hij stuurt de berekening daarom alleen heel langzaam bij (±5 % van het verschil per minuut, alleen bij stabiel rijden). Na tanken (vlotter >5 L hoger, 30 s) begint de berekening opnieuw. Actieradius = inhoud / je gemiddelde verbruik (tanklog: 8–10 L/100).'));
+  const dipTxt=trip&&trip.dipVan!=null&&trip.dip>0?'Grootste daling −'+trip.dip+' °C ('+trip.dipVan+' → '+trip.dipNaar+') in minuut '+trip.dipMin+', gem. '+(trip.dipSpd2??'?')+' km/u in de 2 min ervoor.':'Nog geen daling gemeten deze rit.';
+  const krGem=trip&&(trip.krN||trip.krRun)?((trip.krSum+(trip.krRun?trip.krRun.sum:0))/(trip.krN+(trip.krRun?trip.krRun.n:0))):null;
+  c.push(hc('h-koel','Koelvloeistof / thermostaat',val.cool!=null?val.cool:'–','°C',dipTxt+(krGem!=null?' Bij kruisen (>80 km/u): gem. '+f1(krGem)+' °C.':'')+(TO.on?' Meting thermostaat-opening loopt…':TO.res?' Opening: '+TO.res.txt:''),
+    (krGem!=null&&krGem<85)||(trip&&trip.dip>=4)?'warn':'',
+    'Normaal: warm rijdend 88–95 °C en stabiel (±2 °C). Zakt de temperatuur bij constante snelheid door de rijwind, dan opent de thermostaat te vroeg of staat hij open. Bij een koude start meet de app vanzelf waar de opwarmlijn afbuigt: dat is de openingstemperatuur van de thermostaat. Per rit gaan de dip (met minuut en snelheid ervoor), het gemiddelde bij kruisen en het verloop per minuut naar de sheet.'));
+  const tmS=H.tm&&performance.now()-H.tm.t<20000,po=pingelOordeel(h?h.knock:0),w=h&&h.worst;
+  c.push(hc('h-knock','Pingelen (ontsteking)',tmS?f1(H.tm.v):'–','°',h?po.txt+(w?' Ergste: '+w.voor+'° → '+w.na+'° bij '+w.boost+' bar, '+w.tpm+' tpm, inlaat '+w.inlaat+' °C.':''):'Niet verbonden.',h?po.cls:(tmS?'':'na'),
+    'Bij pingelen haalt Trionic (klopdetectie via ionenstroom) de ontsteking terug. De app telt een gebeurtenis alleen als de ontsteking ≥ 4° terugvalt terwijl turbodruk (±0,08 bar), toerental (±150) en gaspedaal (±3 %) stabiel zijn, bij ≥ 0,5 bar en ≥ 2000 tpm. Bij oplopende druk trekt Trionic de ontsteking normaal terug; dat telt niet. Oorzaken bij jouw 230 pk-software: E95 in plaats van E98, en hoge inlaatlucht (warm weer, na stilstand). 1× = kan voorkomen, 2–3× = oranje, ≥ 4× of in ≥ 3 ritten = rood. Indicatie, geen bewijs: echte klopdata leest alleen Trionic-software of een Tech2.'));
+  const limS=H.limNow!=null&&performance.now()-H.limT<10000,limPct=h&&h.wot>=3?Math.round(h.lim/h.wot*100):null,mx=cthrMax();
+  c.push(hc('h-lim','Koppelbegrenzer',limS?(H.limNow==='leer'?'Leert':H.limNow?'Actief':'Vrij'):'–','',mx==null?'Leert het maximum van de gasklep bij vol gas ('+H.cthrW.length+'/10 metingen).':limPct!=null?'Vol gas deze rit: '+limPct+'% van de metingen begrensd. Max gasklep '+Math.round(mx)+'%.':'Max gasklep bij vol gas '+Math.round(mx)+'%. Nog geen vol gas deze rit.',limS&&H.limNow===true?'warn':(limS?'':'na'),
+    'Je software staat op 350 Nm, de grens van je F35 5-bak; vooral in de 1e en 2e knijpt Trionic dan af. Begrensd = gewenste gasklep onder 85 % van het gemeten maximum bij vol gas (op jouw Saab komt die waarschijnlijk nooit boven ±80 %, vandaar relatief). Trionic begrenst soms ook via een lagere turbodruk met de gasklep open; dat zie je hier niet.'));
+  const vl=h?valseLucht(h.idle.n>=5?h.idle.m:null,h.cruise.n>=5?h.cruise.m:null):null;
+  c.push(hc('h-trim','Brandstofcorrecties / valse lucht',live?sg(F.stft+F.ltft):'–','% totaal',vl?vl.txt:'Wordt gemeten zodra de motor warm is.',vl?vl.cls:'na',
+    'De motorcomputer corrigeert de benzine op basis van de lambdasonde (kort + lang). Normaal ±5 %, > ±10 % aandacht. De app vergelijkt stationair (stilstaan, warm) met kruisen: hoog stationair dat onder belasting normaliseert wijst op valse lucht (vacuümlek of carterontluchting, bekend B207-punt); te arm juist bij belasting wijst eerder op de luchtmassameter.'));
+  const ko=katOordeel();
+  c.push(hc('h-cat','Katalysator',ko.v,ko.v!=='–'?'ratio':'',ko.txt+(KS.active?' Kat-test loopt: '+KS.done+'/'+KS.need+' vensters.':''),ko.cls,
+    'De app meet alleen in een kat-venster: stabiel kruisen 60–130 km/u (±5 km/u en belasting stabiel over 10 s), warm, closed loop, ≥ 15 s na gas los. Dan worden de sondes 20 s lang snel gelezen (≥ 4× per seconde). Ratio = hoe vaak de sonde ná de kat de 0,45 V kruist ten opzichte van de sonde ervóór (switch-ratio), anders de spreiding (sd-ratio). Normaal: sonde 1 schakelt 0,1–0,9 V, sonde 2 rustig rond 0,6–0,7 V → ratio < 0,2. Oordeel pas bij ≥ 2 vensters per rit en ≥ 3 ritten: oranje > 0,5, rood > 0,8. De eigen zelftest van de motorcomputer is leidend: kat-monitor klaar en geen P0420 = nooit rood.'+(H.cat!=null?' Katalysatortemperatuur (modelwaarde) ≈ '+Math.round(H.cat)+' °C (normaal 400–800, onder vollast tot ±900).':'')));
+  const mxg=h&&h.mafMax?h.mafMax:0;
+  c.push(hc('h-pk','Vermogen (schatting)',mxg?pk(mxg):'–','pk max',mxg?'Op basis van '+Math.round(mxg)+' g/s luchtmassa (hoogste deze rit).':'Nog geen meting deze rit.',mxg?'':'na',
+    'Ruwe schatting: ongeveer 1,25 pk per gram lucht per seconde. Goed om je eigen ritten en sprints te vergelijken (bijvoorbeeld voor en na de Aero-turbo), geen rollenbank (±10–15 %). Je software staat op 230 pk; max turbodruk met deze software ≈ 1,1–1,4 bar.'));
   c.push(hc('h-baro','Luchtdruk en accu',baro,'kPa',(val.volt!=null?'Accu '+f1(val.volt)+' V. ':'')+'Turbodruk = inlaatdruk min deze luchtdruk.',live?'':'na',
-    'De luchtdruk wordt tijdens het rijden ververst (bergop/bergaf en weer), zodat de turbodruk klopt. Accu: rijdend 13,5–14,5 V is goed; onder 13 V met draaiende motor: dynamo of multiriem laten checken.'));
+    'De luchtdruk wordt tijdens het rijden ververst (bergop/bergaf en weer), zodat de turbodruk klopt. Accu: rijdend 13,5–14,5 V is goed; onder 13 V met draaiende motor: dynamo of multiriem laten checken. Inlaatlucht: normaal max ≈ buiten +15–25 °C (hoger na stilstand = heat soak).'));
   g.innerHTML=c.join('');open.forEach(id=>{const d=$(id)&&$(id).querySelector('details');if(d)d.open=true;});}
 setInterval(renderHealth,2000);
 
@@ -781,6 +987,163 @@ $('btnHist').addEventListener('click',async()=>{const out=$('histOut');
   lastHist=L.length?L.map(x=>x.join(': ')).join('; '):null;$('btnHistSend').disabled=state==='demo'||!lastHist||!store.get('url','');log('Historie: '+(lastHist||'geen'));});
 $('btnHistSend').addEventListener('click',async()=>{if(!lastHist)return;const r=await sendSheet({type:'hist',hist:lastHist});flash(r.ok?'Historie toegevoegd aan het onderhoudslog.':'Versturen mislukt: '+r.msg,r.ok?'amber':'');});
 
+// ---------- spraak en piepjes (v18) ----------
+const VO={mode:store.get('voice','spraak'),voice:null};
+function voiceInit(){try{const v=speechSynthesis.getVoices();VO.voice=v.find(x=>/^nl[-_]NL/i.test(x.lang))||v.find(x=>/^nl/i.test(x.lang))||null;}catch(e){}}
+if('speechSynthesis' in window){voiceInit();try{speechSynthesis.onvoiceschanged=voiceInit;}catch(e){}}
+function unlockAudio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume();}catch(e){}
+  try{if(VO.mode==='spraak'&&'speechSynthesis' in window){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);}}catch(e){}}
+function say(text,f){if(VO.mode==='uit')return;beep(f||880,140,.3);
+  if(VO.mode==='spraak'&&VO.voice&&'speechSynthesis' in window){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.voice=VO.voice;u.lang=VO.voice.lang;u.rate=1.05;setTimeout(()=>speechSynthesis.speak(u),180);}catch(e){}}
+  log('Melding: '+text);}
+
+$('voiceMode').value=VO.mode;const vNote=()=>{$('voiceNote').textContent=VO.voice?'Stem: '+VO.voice.name+' ('+VO.voice.lang+')':'Geen Nederlandse stem gevonden op deze telefoon: alleen piepjes.';};setTimeout(vNote,1500);
+$('voiceMode').addEventListener('change',e=>{VO.mode=e.target.value;store.set('voice',VO.mode);});
+$('btnVoiceTest').addEventListener('click',()=>{unlockAudio();voiceInit();vNote();say('Dit is Saab Live. Spraak werkt.');});
+// ---------- thermostaat-opening bij koude start ----------
+// Opwarmen gaat gelijkmatig zolang de thermostaat dicht is; als hij opent buigt de lijn af. Stijgsnelheid over 90 s wordt vergeleken met
+// de stijgsnelheid tussen 50 en 75 °C (thermostaat zeker dicht). Zakt die onder 30 % en blijft de temperatuur 2 min binnen ±3 °C,
+// dan is dat het openingspunt. Bereikt hij 88 °C zonder knik: normaal. Na 25 min zonder knik: "geen duidelijke knik".
+const TO={on:false,pts:[],sRef:0,cand:null,res:null,src:'',t0:0,max:0,
+  start(src){this.on=true;this.pts=[];this.sRef=0;this.cand=null;this.res=null;this.src=src;this.t0=performance.now();this.max=0;log('Thermostaat-meting gestart ('+src+').');},
+  sample(c){if(!this.on)return;try{const t=performance.now(),P=this.pts;this.max=Math.max(this.max,c);if(!P.length||P[P.length-1].c!==c||t-P[P.length-1].t>5000*TS)P.push({t,c});this.eval(t,c);}catch(e){log('Fout thermostaat-meting: '+e.message);}},
+  eval(t,c){const W=90000*TS;let p=null;for(let k=this.pts.length-1;k>=0;k--)if(t-this.pts[k].t>=W){p=this.pts[k];break;}
+    if(c>=88&&!this.cand)return this.finish({open:null,normaal:true,zeker:'hoog',txt:'opent pas bij 88 °C of hoger (normaal)'});
+    if(t-this.t0>25*60000*TS)return this.finish({open:null,zeker:'laag',txt:'geen duidelijke knik; hoogste '+this.max+' °C'+(this.max<85?' (blijft te koud: opent te vroeg of staat open)':'')});
+    if(!p)return;const sl=(c-p.c)/((t-p.t)/60000/TS);
+    if(c>=50&&c<=75)this.sRef=Math.max(this.sRef,sl);
+    if(c>=65&&this.sRef>=1.5&&sl<0.3*this.sRef){if(!this.cand)this.cand={t,c};else if(t-this.cand.t>=120000*TS){if(Math.abs(c-this.cand.c)<=3)return this.finish({open:Math.round(this.cand.c),zeker:this.sRef>=2.5?'hoog':'laag',txt:'opent bij ±'+Math.round(this.cand.c)+' °C'});this.cand=null;}}
+    else if(this.cand&&sl>=0.5*this.sRef)this.cand=null;},
+  finish(r){this.on=false;this.res=r;const cls=r.normaal?'':r.open!=null?(r.open<82?'bad':r.open<87?'warn':''):(this.max<85?'warn':'');r.cls=cls;
+    if(trip)trip.thermOpen=r.open??(r.normaal?'≥88':'');log('Thermostaat: '+r.txt+' (zekerheid '+r.zeker+').');
+    if(this.src==='auto'){diagDone('tstart',{soort:'Koude start (automatisch)',thermOpen:r.open??(r.normaal?'≥88':''),thermZeker:r.zeker},'Thermostaat '+r.txt,cls);say('Thermostaatmeting klaar: '+(r.open!=null?'opent bij '+r.open+' graden.':r.normaal?'normaal.':'geen duidelijke knik.'));}}};
+
+// ---------- uitslagen bewaren + naar de sheet (tab Diagnose) ----------
+function diagDone(key,row,txt,cls){const R=store.get('diagRes',{}),L=store.get('diagLast',{});R[key]={t:Date.now(),txt,cls:cls||''};L[key]=Date.now();store.set('diagRes',R);store.set('diagLast',L);
+  const d=new Date(),p2=n=>String(n).padStart(2,'0');if(state==='on'){queuePush({_t:'diag',d:{datum:d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),tijd:p2(d.getHours())+':'+p2(d.getMinutes()),...row}});flushQueue();}renderDiag();}
+const diagAge=k=>{const t=store.get('diagLast',{})[k];return t?(Date.now()-t)/864e5:1e9;};
+const appKm=()=>store.get('appKm',0)+(trip?trip.dist:0);
+
+// ---------- suggesties met duimen ----------
+// Alleen als de test "aan de beurt" is en de omstandigheden kloppen. Minstens 2 min tussen suggesties; na een rode duim (of 15 s niets) die rit niet meer.
+// Nooit tijdens een sprint, klaargezette sprint, lopende test of Diagnoserit. Nooit een suggestie om vol gas te geven.
+const SUG={cur:null,last:0,no:new Set(),tm:null,still:null};
+function sugShow(id,q,instr,yes,no){SUG.cur={id,yes,no};$('sugQ').textContent=q;$('sugI').textContent=instr;$('sug').classList.remove('hide');say(q,660);
+  clearTimeout(SUG.tm);SUG.tm=setTimeout(()=>sugAnswer(false),15000);}
+function sugAnswer(ok){const c=SUG.cur;if(!c)return;SUG.cur=null;clearTimeout(SUG.tm);$('sug').classList.add('hide');SUG.last=performance.now();if(!ok)SUG.no.add(c.id);
+  const f=ok?c.yes:c.no;if(f)safe(f)();}
+$('sugYes').addEventListener('click',()=>{unlockAudio();sugAnswer(true);});$('sugNo').addEventListener('click',()=>sugAnswer(false));
+function sugTick(){if(state!=='on'||!trip||SUG.cur)return;const now=performance.now(),v=val.speed||0;
+  if(v<=1&&(val.rpm||0)>500)SUG.still=SUG.still||now;else SUG.still=null;
+  if(now-SUG.last<120000*TS||now<SP.until||SP.arm||DG.active||TST.mode||KS.active)return;
+  const age=(Date.now()-trip.start)/1000;
+  if(!SUG.no.has('diagrit')&&age<120&&val.cool!=null&&trip.cool0!=null&&trip.cool0<40&&v<=3&&diagAge('diagrit')>=7)
+    return sugShow('diagrit','Diagnoserit doen?','Koude start: thermostaat, valse lucht, kat en meer. Duurt ±35 min.',()=>dgStart());
+  if(!SUG.no.has('kat')&&(diagAge('kat')>=14||appKm()-store.get('katKm',0)>=1000)&&katCond(true))
+    return sugShow('kat','Kattest doen?','Houd je snelheid 20 s constant, het liefst tussen 80 en 110.',()=>{store.set('katKm',appKm());katSessionStart('duim');});
+  if(!SUG.no.has('laad')&&diagAge('laad')>=30&&SUG.still&&now-SUG.still>=20000*TS&&(val.cool||0)>=70)
+    return sugShow('laad','Laadspanningstest doen?','Zet licht, achterruitverwarming en blower aan. Duurt 1 minuut.',()=>laadTest('duim'));}
+setInterval(()=>safe(sugTick)(),1000);
+
+// ---------- laadspanning ----------
+function laadTest(src,done){say('Zet licht, achterruitverwarming en blower aan.');const t0=performance.now();
+  setTimeout(()=>{if(state!=='on'||(val.speed||0)>3){if(done)done(null);return;}const ts=performance.now();
+    testStart('laad',45000*TS,()=>(val.speed||0)>3?'stop':undefined,ok=>{const a=VB.filter(x=>x.t>=ts).map(x=>x.v);
+      const r=a.length>=5?{min:Math.min(...a),gem:a.reduce((p,q)=>p+q,0)/a.length}:null;
+      if(r){const cls=r.min<13?'bad':r.min<13.5?'warn':'';const txt='Laadspanning met verbruikers: min '+f1(r.min)+' V, gem. '+f1(r.gem)+' V';
+        if(src!=='diagnose'){diagDone('laad',{soort:'Laadspanning',laadMin:round2(r.min),laadGem:round2(r.gem)},txt,cls);say('Laadspanningstest klaar: '+(cls?'te laag, laten checken.':'in orde.'));}
+        else{const R=store.get('diagRes',{});R.laad={t:Date.now(),txt,cls};store.set('diagRes',R);const L=store.get('diagLast',{});L.laad=Date.now();store.set('diagLast',L);}}
+      else if(src!=='diagnose')say('Laadspanningstest onderbroken.');
+      if(done)done(r);});},10000*TS);}
+
+// ---------- Diagnoserit: 6 stappen in één rit ----------
+const DSTEPS=[{id:'zelf',t:'Zelftest'},{id:'tstart',t:'Thermostaat-opening'},{id:'stil',t:'Stationair + laadspanning'},{id:'kruis',t:'Constant rijden'},{id:'vermogen',t:'Vermogenstest'},{id:'klaar',t:'Verslag'}];
+const DG={active:false,i:-1,cur:null,res:{}};
+function dgStart(){if(state!=='on'){flash('Verbind eerst met de auto.');return;}DG.active=true;DG.i=-1;DG.res={};DG.t0=Date.now();
+  document.querySelector('[data-tab="diag"]').click();dgNext();}
+function dgStop(){if(KS.active&&KS.src==='diagnose')katSessionEnd();if(TST.mode)testStop(false);DG.active=false;DG.cur=null;renderDiag();}
+function dgNext(){DG.i++;const d=DSTEPS[DG.i];if(!d){dgStop();return;}DG.cur={id:d.id,t0:performance.now(),ph:'',trims:[],cool:[],acc:0,lastT:performance.now(),knock:0,wot:0,lim:0};
+  const c=DG.cur;
+  if(c.id==='zelf'){c.ph='wacht';say('Diagnoserit. Stap 1: zelftest. Even stilstaan.');}
+  if(c.id==='tstart'){c.ph='start';}
+  if(c.id==='stil'){c.ph='wacht';say('Stap 3. Zet de auto even stil, motor laten lopen.');}
+  if(c.id==='kruis'){c.ph='rijden';katSessionStart('diagnose');say('Stap 4. Rij 5 minuten constant, honderd of meer.');}
+  if(c.id==='vermogen'){c.ph='vraag';sugShow('vermogen','Vermogenstest doen?','Vol gas in de 3e of 4e, van 2500 tot 5000 toeren. Alleen waar het mag.',()=>{c.ph='wacht';c.t0=performance.now();say('Vol gas in de derde of vierde, waar het mag.');},()=>{DG.res.vermogen={skip:'overgeslagen'};dgNext();});}
+  if(c.id==='klaar')dgReport();
+  renderDiag();}
+function dgTick(){if(!DG.active||!DG.cur||state!=='on')return;const c=DG.cur,now=performance.now(),v=val.speed||0,dt=now-c.lastT;c.lastT=now;
+  if(c.id==='zelf'){if(c.ph==='wacht'&&v<=3){c.ph='bezig';ONE.push(async()=>{const r=await selfTest(),h=await histRead();DG.res.zelf={...r,...h};c.ph='klaar';setTimeout(()=>{if(DG.cur===c)dgNext();},1500);});}}
+  else if(c.id==='tstart'){
+    if(c.ph==='start'){if(val.cool==null)return;if(val.cool>=45&&!TO.on){DG.res.tstart={skip:'motor al warm ('+val.cool+' °C)'};c.ph='warm';say('Motor is al warm, thermostaat-opening wordt overgeslagen.');setTimeout(()=>{if(DG.cur===c)dgNext();},2500);return;}
+      if(!TO.on)TO.start('diagnose');else TO.src='diagnose';c.c0=val.cool;c.ph='meten';say('Stap 2. Rustig rijden, onder drieduizend toeren.');}
+    else if(c.ph==='meten'&&TO.res){DG.res.tstart=TO.res;c.ph='klaar';say('Thermostaat: '+(TO.res.open!=null?'opent bij '+TO.res.open+' graden.':TO.res.normaal?'normaal.':'geen duidelijke knik.'));setTimeout(()=>{if(DG.cur===c)dgNext();},2500);}}
+  else if(c.id==='stil'){
+    if(c.ph==='wacht'&&v<=1&&(val.rpm||0)>500&&(val.rpm||0)<1150&&(val.cool||0)>=70){c.ph='idle';c.trims=[];say('Een minuut stationair laten draaien.');
+      testStart('stil',60000*TS,()=>(val.speed||0)>3?'stop':undefined,ok=>{c.idle=c.trims.length>=3?c.trims.reduce((p,q)=>p+q,0)/c.trims.length:null;
+        if(!ok){c.ph='onderbroken';DG.res.stil={idle:c.idle,opm:'stationair onderbroken'};say('Onderbroken, door naar de volgende stap.');setTimeout(()=>{if(DG.cur===c)dgNext();},2500);return;}
+        c.ph='laad';laadTest('diagnose',r=>{DG.res.stil={idle:c.idle,laad:r};c.ph='klaar';setTimeout(()=>{if(DG.cur===c)dgNext();},1500);});});}}
+  else if(c.id==='kruis'){
+    if(v>=90&&stableDriving()){c.acc+=dt;if(val.cool!=null)c.cool.push(val.cool);}
+    const tijd=c.acc>=300000*TS,kat=KS.done>=3||!KS.active,el=now-c.t0;
+    if((tijd&&kat)||(tijd&&el>=12*60000*TS)){const a=c.cool;DG.res.kruis={warmGem:a.length?a.reduce((p,q)=>p+q,0)/a.length:null,warmMin:a.length?Math.min(...a):null,warmMax:a.length?Math.max(...a):null,
+        trims:c.trims.length>=3?c.trims.reduce((p,q)=>p+q,0)/c.trims.length:null,kat:katRitRatio(KS.wins),katN:KS.wins.length,katSw:med(KS.wins.map(w=>w.sw).filter(x=>x!=null)),katSd:med(KS.wins.map(w=>w.sdr).filter(x=>x!=null))};
+      if(KS.active)katSessionEnd();say('Stap 4 klaar.');dgNext();}}
+  else if(c.id==='vermogen'){
+    if(c.ph==='wacht'){if(now-c.t0>240000*TS){DG.res.vermogen={skip:'niet gedaan'};dgNext();return;}
+      if(H.ped!=null&&H.pedMax>30&&H.ped>=H.pedMax*.9&&(val.rpm||0)>=2000&&(val.rpm||0)<=4000&&(val.boost||0)>=0.3){c.ph='trek';c.ts=now;c.knock=0;c.wot=0;c.lim=0;c.r0=val.rpm;c.r1=val.rpm;}}
+    else if(c.ph==='trek'){c.r1=Math.max(c.r1,val.rpm||0);
+      if((H.ped!=null&&H.ped<H.pedMax*.8)||(val.rpm||0)>=5300||now-c.ts>15000){const bs=SP.bBuf.filter(x=>x.t>=c.ts).map(x=>x.b),ms=SP.mafBuf.filter(x=>x.t>=c.ts).map(x=>x.g);
+        DG.res.vermogen={maxBoost:bs.length?Math.max(...bs):null,maxPk:ms.length?pk(Math.max(...ms)):null,knock:c.knock,limPct:c.wot?Math.round(c.lim/c.wot*100):null,rpm:Math.round(c.r0)+'–'+Math.round(c.r1)};
+        say('Vermogenstest klaar.');dgNext();}}}
+  renderDiag();}
+setInterval(()=>safe(dgTick)(),500);
+function dgReport(){const R=DG.res,rows=[],z=R.zelf||{},t=R.tstart||{},st=R.stil||{},k=R.kruis||{},vm=R.vermogen||{};
+  const self=H.self||{},ecuOk=self.catKlaar===true&&!self.p0420;
+  const add=(key,label,val,cls)=>rows.push({key,label,val,cls:cls||''});
+  add('zelf','Zelftest',z.codes?((z.codes.length?z.codes.join(', '):'geen codes')+(z.km!=null?' · '+z.km+' km sinds wissen':'')):'niet gedaan',z.codes&&z.codes.length?'warn':'');
+  add('tstart','Thermostaat opent',t.skip?t.skip:t.txt?t.txt+(t.zeker?' (zekerheid '+t.zeker+')':''):'niet gedaan',t.cls||'');
+  const wg=k.warmGem,sp=k.warmMax!=null?k.warmMax-k.warmMin:null;
+  add('warm','Warm stabiel',wg!=null?f1(wg)+' °C (spreiding '+sp+' °C)':'niet gedaan',wg==null?'':wg<85?'bad':(wg<88||sp>4)?'warn':'');
+  const vl=valseLucht(st.idle??null,k.trims??null);add('lucht','Valse lucht',vl.txt,vl.cls);
+  const ld=st.laad;add('laad','Laadspanning',ld?'min '+f1(ld.min)+' V, gem. '+f1(ld.gem)+' V':'niet gedaan',ld?(ld.min<13?'bad':ld.min<13.5?'warn':''):'');
+  let kc='';if(k.kat){kc=k.kat.r>0.8?(ecuOk?'warn':'bad'):k.kat.r>0.5?'warn':'';}
+  add('kat','Katalysator',k.kat?f2(k.kat.r)+' ('+k.kat.soort+', '+k.katN+' vensters)'+(ecuOk?' · ECU: in orde':''):(k.katN?'onvoldoende data ('+k.katN+' venster)':'niet gedaan'),kc);
+  add('vermogen','Vermogen',vm.skip?vm.skip:(vm.maxPk?'≈'+vm.maxPk+' pk, '+(vm.maxBoost!=null?f2(vm.maxBoost)+' bar':'')+', pingel '+vm.knock+'×'+(vm.limPct!=null?', begrensd '+vm.limPct+'%':''):'niet gedaan'),vm.knock>=4?'bad':vm.knock>=2?'warn':'');
+  DG.rep=rows;const L=store.get('diagLast',{}),Rs=store.get('diagRes',{});rows.forEach(r=>{if(!/niet gedaan|overgeslagen/.test(r.val)){Rs[r.key]={t:Date.now(),txt:r.label+': '+r.val,cls:r.cls};}});L.diagrit=Date.now();store.set('diagLast',L);store.set('diagRes',Rs);
+  const d=new Date(),p2=n=>String(n).padStart(2,'0');
+  queuePush({_t:'diag',d:{datum:d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),tijd:p2(d.getHours())+':'+p2(d.getMinutes()),soort:'Diagnoserit',
+    thermOpen:t.open??(t.normaal?'≥88':''),thermZeker:t.zeker||'',warmGem:wg==null?'':Math.round(wg*10)/10,warmSpreiding:sp??'',corrStat:st.idle==null?'':Math.round(st.idle*10)/10,corrKruis:k.trims==null?'':Math.round(k.trims*10)/10,valseLucht:vl.txt,
+    laadMin:ld?round2(ld.min):'',laadGem:ld?round2(ld.gem):'',katVensters:k.katN??'',katSwitch:k.katSw==null?'':round2(k.katSw),katSd:k.katSd==null?'':round2(k.katSd),ecuKat:H.self?ecuTxt():'',
+    maxBoost:vm.maxBoost==null?'':round2(vm.maxBoost),maxPk:vm.maxPk??'',pingel:vm.knock??'',begrenzer:vm.limPct??'',codes:z.codes?z.codes.join(', '):'',kmSindsWissen:z.km??'',
+    opmerking:[t.skip,st.opm,vm.skip].filter(Boolean).join('; ')}});flushQueue();
+  say('Diagnose klaar. Het verslag staat in de app.');renderDiag();}
+$('dgStartBtn').addEventListener('click',()=>{unlockAudio();dgStart();});
+$('dgSkip').addEventListener('click',()=>{if(!DG.active||!DG.cur)return;if(TST.mode)testStop(false);if(DG.cur.id==='kruis'&&KS.active)katSessionEnd();DG.res[DG.cur.id]=DG.res[DG.cur.id]||{skip:'overgeslagen'};dgNext();});
+$('dgStop').addEventListener('click',()=>{if(DG.cur&&DG.cur.id==='klaar'){dgStop();return;}if(confirmStop())dgStop();});
+function confirmStop(){return true;}
+const STEPCUE={zelf:['Even stilstaan','Zelftest van de motorcomputer'],tstart:['Rustig rijden','onder 3000 tpm'],stil:['Stilstaan','motor laten lopen'],kruis:['Constant rijden','100 km/u of meer'],vermogen:['3e of 4e · vol gas','van 2500 tot 5000 tpm, waar het mag'],klaar:['Klaar','verslag']};
+function renderDiag(){const run=$('dgRun'),idle=$('dgIdle'),rep=$('dgRep');if(!run)return;
+  if(DG.active&&DG.cur&&DG.cur.id==='klaar'&&DG.rep){run.classList.add('hide');idle.classList.add('hide');rep.classList.remove('hide');
+    rep.innerHTML='<h2>Verslag Diagnoserit</h2>'+DG.rep.map(r=>`<div class="dgrow ${r.cls}"><span>${esc(r.label)}</span><b>${esc(r.val)}</b></div>`).join('')+'<p class="note">Verstuurd naar de sheet (tab Diagnose). Je ziet het ook in de Master App.</p><div class="row"><button class="pri" id="dgClose">Sluiten</button></div>';
+    $('dgClose').onclick=()=>dgStop();return;}
+  rep.classList.add('hide');
+  if(DG.active&&DG.cur){run.classList.remove('hide');idle.classList.add('hide');const c=DG.cur,cue=STEPCUE[c.id];let big=cue[0],sub=cue[1],prog=0,warn=false,chk='';
+    if(c.id==='zelf'){big=c.ph==='wacht'?'Even stilstaan':c.ph==='bezig'?'Zelftest…':'Zelftest klaar';prog=c.ph==='klaar'?1:c.ph==='bezig'?.5:0;warn=c.ph==='wacht'&&(val.speed||0)>3;}
+    if(c.id==='tstart'){if(c.ph==='warm'){big='Motor al warm';sub='stap wordt overgeslagen';}else{sub='onder 3000 tpm · '+(val.cool??'–')+' °C';prog=c.c0!=null&&val.cool!=null?Math.max(0,Math.min(1,(val.cool-c.c0)/(90-c.c0))):0;warn=(val.rpm||0)>3200;}}
+    if(c.id==='stil'){if(c.ph==='wacht'){big=(val.speed||0)>1?'Zet de auto stil':'Wacht…';sub=(val.cool||0)<70?'motor nog niet warm':'motor laten lopen';warn=(val.speed||0)>1;}
+      else if(c.ph==='idle'){big='Stationair';sub='1 minuut niets doen';prog=TST.mode==='stil'?Math.min(1,(performance.now()-TST.t0)/(TST.until-TST.t0)):1;}
+      else if(c.ph==='laad'){big='Verbruikers aan';sub='licht, achterruitverwarming, blower · '+(val.volt!=null?f1(val.volt)+' V':'');prog=TST.mode==='laad'?Math.min(1,(performance.now()-TST.t0)/(TST.until-TST.t0)):0;}
+      else{big='Klaar';sub='';prog=1;}}
+    if(c.id==='kruis'){prog=Math.min(1,c.acc/(300000*TS));const ok=(val.speed||0)>=90&&stableDriving();warn=!ok;sub=ok?'100 km/u of meer':'wacht op constant ≥ 90 km/u';
+      const m=Math.max(0,Math.ceil((300000*TS-c.acc)/60000/TS*10)/10);big=ok?'Constant rijden':'Constant rijden';
+      chk=[[prog>=1,'thermo'],[c.trims.length>=3,'lucht'],[KS.done>=3,'kat '+KS.done+'/3']].map(([o,l])=>`<span class="${o?'ok':'wt'}">${o?'✓':'…'} ${l}</span>`).join('');sub+=' · nog '+String(m).replace('.',',')+' min';}
+    if(c.id==='vermogen'){if(c.ph==='vraag'){big='Vermogenstest?';sub='tik op de duim';}else if(c.ph==='wacht'){big='3e of 4e · vol gas';sub='2500 → 5000 tpm, alleen waar het mag';}else if(c.ph==='trek'){big=Math.round(val.rpm||0)+' tpm';sub='vol gas houden';prog=Math.min(1,((val.rpm||0)-2500)/2500);}}
+    $('dgTop').textContent='Diagnose · stap '+(DG.i+1)+'/6 · '+DSTEPS[DG.i].t;$('dgBig').textContent=big;$('dgBig').classList.toggle('warn',warn);$('dgBig').classList.toggle('lang',Math.max(...String(big).split(' ').map(w=>w.length))>9);$('dgSub').textContent=sub;$('dgBar').style.width=Math.round(prog*100)+'%';$('dgChk').innerHTML=chk;return;}
+  run.classList.add('hide');idle.classList.remove('hide');
+  const R=store.get('diagRes',{}),L=store.get('diagLast',{}),items=[['diagrit','Diagnoserit (alles)','1× per week bij een koude start'],['tstart','Thermostaat-opening','vanzelf bij elke koude start'],['warm','Thermostaat warm','in de Diagnoserit; per rit: koelv. bij kruisen'],['lucht','Valse lucht','in de Diagnoserit; per rit in Gezondheid'],['laad','Laadspanning','suggestie elke 30 dagen bij stilstand'],['kat','Katalysator','suggestie elke 14 dagen of 1000 km bij kruisen'],['vermogen','Vermogen / pingelen','in de Diagnoserit, of als je zelf vol gas geeft']];
+  $('dgList').innerHTML=items.map(([k,l,w])=>{const r=R[k],t=L[k];return `<div class="hc ${r?r.cls:'na'}"><h3>${esc(l)}</h3><p class="st">${r?esc(r.txt):'Nog niet gedaan.'}</p><p style="color:var(--mut);font-size:13px">${t?'Laatst: '+new Date(t).toLocaleDateString('nl-NL'):''} · ${esc(w)}</p></div>`;}).join('');}
+setInterval(()=>{if(!$('tab-diag').classList.contains('hide'))renderDiag();},2000);
+
 // ---------- snelheid ijken met GPS ----------
 const GC={on:store.get('gpsCal',true),f:store.get('spdF',1),buf:store.get('spdBuf',[]),watch:null,last:null,h:[],lastAdd:0};
 let rawSpeed=null;
@@ -802,7 +1165,7 @@ function gpsNote(){const n=GC.buf.length;$('gpsNote').textContent=!GC.on?'Uit. S
   n>=40?`Klaar: factor ${GC.f.toFixed(3).replace('.',',')} (${n} metingen). De GPS staat nu uit.`:
   n>=15?`Voorlopig: factor ${GC.f.toFixed(3).replace('.',',')} (${n} van 40 metingen). Meet verder bij constant 50+ km/u.`:
   `${n} van 40 metingen. Rij een stuk met constante snelheid boven 50 km/u; Chrome vraagt één keer om je locatie.`;
-  $('spdNote').textContent='Snelheidscorrectie: '+(GC.f===1?'nog geen (factor 1,000)':'factor '+GC.f.toFixed(3).replace('.',','))+'. Zie Instellingen.';}
+  $('spdNote').textContent='Snelheidscorrectie: '+(GC.f===1?'nog geen (factor 1,000)':'factor '+GC.f.toFixed(3).replace('.',','))+'. Zie ⚙ Instellingen.';}
 $('gpsOn').checked=GC.on;$('gpsOn').addEventListener('change',e=>{GC.on=e.target.checked;store.set('gpsCal',GC.on);if(!GC.on)gpsStop();else if(state==='on')gpsStart();gpsNote();});
 $('btnGpsReset').addEventListener('click',()=>{GC.buf=[];GC.f=1;store.set('spdBuf',[]);store.set('spdF',1);gpsNote();if(state==='on')gpsStart();flash('Snelheidsijking gewist. De GPS meet opnieuw.','amber');});
 gpsNote();
@@ -813,7 +1176,7 @@ function gearTick(r){if(r==null||state==='off'||!(val.speed>10))return;const rat
   if(gearR&&ratio<gearR*.82&&now-gearT>1000){SP.shifts.push(now);gearT=now;if(SP.shifts.length>200)SP.shifts.shift();}gearR=ratio;}
 
 // ---------- sprinttijden ----------
-const SEGS=[[0,100],[20,100],[60,100],[80,120],[100,200],[20,200]];
+const SEGS=[[0,100],[20,100],[80,120],[100,140],[100,200],[20,200]];
 const SP={buf:[],bBuf:[],mafBuf:[],shifts:[],until:0,best:store.get('sprintBest',{}),bestA:store.get('sprintBestA',{}),hist:store.get('sprints',[]),arm:null,geoW:null,geo:null};
 const segKey=(a,b)=>a+'–'+b;
 function crossT(p,q,x){return q.v===p.v?q.t:p.t+(x-p.v)/(q.v-p.v)*(q.t-p.t);}
@@ -864,7 +1227,7 @@ function sprintPop(key,sec,sub,rec){const el=$('sPop');el.querySelector('i').tex
   el.classList.toggle('rec',!!rec);el.classList.remove('hide');clearTimeout(popT);popT=setTimeout(()=>el.classList.add('hide'),8000);}
 $('sPop').addEventListener('click',()=>$('sPop').classList.add('hide'));
 // ---------- sprint klaarzetten (v16): stabiel → aftellen → GO → tussentijden ----------
-const ARM_SEGS=[[0,100],[20,100],[60,100],[80,120],[100,200]];
+const ARM_SEGS=[[0,100],[20,100],[80,120],[100,140],[100,200]];
 const splitsFor=(a,b)=>{const o=[];for(let x=Math.floor(a/20)*20+20;x<b;x+=20)o.push(x);o.push(b);return o;};
 let AC=null;
 function beep(f,ms,vol){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
