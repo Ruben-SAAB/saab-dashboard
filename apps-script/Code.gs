@@ -1,5 +1,5 @@
 /**
- * Saab Live → Google Sheet (Saab_Verbruik) — versie 3 (bij Saab Live v16)
+ * Saab Live → Google Sheet (Saab_Verbruik) — versie 4 (bij Saab Live v18)
  *
  * Plak dit script in de sheet via Extensies → Apps Script (vervang alles).
  * Projectinstellingen → Scripteigenschappen: TOKEN = <je eigen geheime code> (blijft staan bij een update).
@@ -13,6 +13,13 @@
  *  - info    → welke waarden de auto doorgeeft (Saab Live, cel AA1:AB1)
  *  - hist    → historiecheck (km/opwarmcycli sinds codes gewist, zelftests) naar tabblad "Onderhoud"
  *  - rit (v16) → ook grootste koelvloeistofdip (kolom T–V), app-versie (W) en een regel in tabblad "Gezondheid"
+ *  - rit (v18) → Saab Live AC–AH: dip-minuut, gem. snelheid 2 min vóór de dip, koelv. bij kruisen, koelv.-verloop per minuut,
+ *               berekende tankinhoud, thermostaat-opening (koude start). Gezondheid Q–Z: kat-vensters, samplefrequentie,
+ *               switch-ratio, sd-ratio, ECU kat-zelftest, max gewenste gasklep, ergste pingel, correcties stationair/kruisen, tank.
+ *               Het script maakt zelf kolommen bij als een tabblad te smal is.
+ *  - pingel  → elke pingel-gebeurtenis met context naar tabblad "Pingel" (wordt vanzelf aangemaakt)
+ *  - diag    → uitslagen van de Diagnoserit en losse tests naar tabblad "Diagnose" (wordt vanzelf aangemaakt)
+ *  - ping    → geeft ook de laatst berekende tankinhoud en de kat/pingel-geschiedenis terug (voor een tweede telefoon)
  *  - na elke rit: verbruik-kalibratie uit je tankbeurten (Saab Live, X1:Z1) en de thermostaat-check.
  *    Verbruik-kalibratie gebruikt alleen ritten van Saab Live v16 of nieuwer (v15 rekende kruisen op de snelweg soms als 0 liter).
  *    Thermostaat-check: per rit van 20+ min telt de GEMIDDELDE koelvloeistof na de eerste 15 minuten
@@ -22,7 +29,7 @@
  * Zonder de juiste code wordt niets weggeschreven.
  */
 const TZ = 'Europe/Amsterdam';
-const TAB_OND = 'Onderhoud', TAB_LIVE = 'Saab Live', TAB_SPRINT = 'Sprints', TAB_TANK = 'Saab Fuel Log', TAB_HEALTH = 'Gezondheid';
+const TAB_OND = 'Onderhoud', TAB_LIVE = 'Saab Live', TAB_SPRINT = 'Sprints', TAB_TANK = 'Saab Fuel Log', TAB_HEALTH = 'Gezondheid', TAB_PINGEL = 'Pingel', TAB_DIAG = 'Diagnose';
 const AGENDA = 'Claude Prive';
 const LIVE_HEAD = ['Datum', 'Start', 'Duur (min)', 'Afstand (km)', 'Max turbodruk (bar)', 'Max snelheid (km/u)', 'Max toerental',
   'Max koelvloeistof (°C)', 'Max inlaatlucht (°C)', 'Min accu rijdend (V)', 'Storingscodes', 'Opmerking',
@@ -34,7 +41,16 @@ const SPRINT_HEAD = ['Datum', 'Tijd', 'Onderdeel (km/u)', 'Tijd (s)', 'Max turbo
   'Start', 'Splits (s)', 'Max vermogen (pk, schatting)', 'Begrenzer (% vol gas)', 'Hoogteverschil (m)', 'Telt als record'];
 const HEALTH_HEAD = ['Datum', 'Start', 'Duur (min)', 'Brandstofcorr. kort gem. (%)', 'Brandstofcorr. lang gem. (%)', 'Pingel-terugvallen',
   'Vol-gasmetingen', 'Waarvan begrensd', 'Kat-index (sonde na/voor)', 'Kat max (°C)', 'Max vermogen (pk, schatting)', 'Gem. luchtmassa (g/s)',
-  'Brandstofonderbreking (% tijd)', 'Tank na rit (%)', 'Luchtdruk (kPa)', 'Koelv.-dip (°C)'];
+  'Brandstofonderbreking (% tijd)', 'Tank na rit (%)', 'Luchtdruk (kPa)', 'Koelv.-dip (°C)',
+  'Kat-vensters', 'Kat samplefrequentie (Hz)', 'Kat switch-ratio', 'Kat sd-ratio', 'ECU kat-zelftest', 'Max gewenste gasklep (%)',
+  'Pingel ergste', 'Brandstofcorr. stationair (%)', 'Brandstofcorr. kruisen (%)', 'Tank berekend (L)'];
+// Saab Live v18-kolommen beginnen bij AC (X1:AB1 zijn in gebruik voor kalibratie en PIDs)
+const LIVE_HEAD_V18 = ['Dip in minuut', 'Gem. snelheid 2 min vóór dip (km/u)', 'Koelv. bij kruisen >80 km/u (°C)', 'Koelv.-verloop (°C per minuut)', 'Tank berekend (L)', 'Thermostaat opent (°C, koude start)'];
+const LIVE_V18_COL = 29; // AC
+const PINGEL_HEAD = ['Datum', 'Tijd', 'Toerental', 'Turbodruk (bar)', 'Inlaatlucht (°C)', 'Koelvloeistof (°C)', 'Ontsteking vóór (°)', 'Ontsteking na (°)', 'Gaspedaal (%)', 'Bron'];
+const DIAG_HEAD = ['Datum', 'Tijd', 'Soort', 'Thermostaat opent (°C)', 'Zekerheid', 'Warm gem. (°C)', 'Warm spreiding (°C)', 'Corr. stationair (%)', 'Corr. kruisen (%)',
+  'Valse lucht', 'Laadspanning min (V)', 'Laadspanning gem. (V)', 'Kat-vensters', 'Kat switch-ratio', 'Kat sd-ratio', 'ECU kat-zelftest',
+  'Max turbodruk (bar)', 'Max vermogen (pk)', 'Pingel', 'Begrenzer (%)', 'Storingscodes', 'Km sinds wissen', 'Opmerking'];
 // Thermostaat: ritten van minstens 20 min; "laag" = koelvloeistof kwam niet boven 85 °C. Rood bij 3 van de laatste 5.
 const THERMO = { minDuur: 20, laag: 85, n: 5, rood: 3, herhaalDagen: 14 };
 
@@ -44,7 +60,21 @@ function doPost(e) {
     const token = PropertiesService.getScriptProperties().getProperty('TOKEN');
     if (!token || body.token !== token) return out({ ok: false, error: 'ongeldige code' });
 
-    if (body.type === 'ping') { const k = kalibratie(false); return out({ ok: true, versie: 3, fuelF: k.factor, fuelN: k.n }); }
+    if (body.type === 'ping') { const k = kalibratie(false); return out(Object.assign({ ok: true, versie: 4, fuelF: k.factor, fuelN: k.n }, pingExtra())); }
+
+    if (body.type === 'pingel') {
+      const p = body.pingel || {};
+      addRow(tab(TAB_PINGEL, PINGEL_HEAD), [dag(p.datum), String(p.tijd || '').slice(0, 8), n(p.tpm), n(p.boost), n(p.inlaat), n(p.koel), n(p.voor), n(p.na), n(p.gas), String(p.bron || '').slice(0, 12)]);
+      return out({ ok: true });
+    }
+
+    if (body.type === 'diag') {
+      const d = body.diag || {}, t = v => String(v == null ? '' : v).slice(0, 300);
+      addRow(tab(TAB_DIAG, DIAG_HEAD), [dag(d.datum), t(d.tijd).slice(0, 5), t(d.soort), d.thermOpen === '≥88' ? '≥88' : n(d.thermOpen), t(d.thermZeker), n(d.warmGem), n(d.warmSpreiding),
+        n(d.corrStat), n(d.corrKruis), t(d.valseLucht), n(d.laadMin), n(d.laadGem), n(d.katVensters), n(d.katSwitch), n(d.katSd), t(d.ecuKat),
+        n(d.maxBoost), n(d.maxPk), n(d.pingel), n(d.begrenzer), t(d.codes), n(d.kmSindsWissen), t(d.opmerking)]);
+      return out({ ok: true });
+    }
 
     if (body.type === 'hist') {
       const sheet = SpreadsheetApp.getActive().getSheetByName(TAB_OND);
@@ -68,11 +98,16 @@ function doPost(e) {
       addRow(sheet, [dag(r.datum), String(r.start || '').slice(0, 5), n(r.duur), n(r.afstand), n(r.maxBoost), n(r.maxSnelheid), n(r.maxRpm),
         n(r.maxKoel), n(r.maxInlaat), n(r.minAccu), String(r.codes || '').slice(0, 200), 'via Saab Live',
         n(r.buiten), String(r.buitenBron || '').slice(0, 20), n(r.liters), n(r.verbruik), n(r.koel15), n(r.koelGem), n(r.koelMin),
-        n(r.dip), String(r.dipVanNaar || '').slice(0, 20), n(r.dipSnelheid), n(r.versie)]);
+        n(r.dip), String(r.dipVanNaar || '').slice(0, 20), n(r.dipSnelheid), n(r.versie),
+        '', '', '', '', '',  // X–AB: in rij 1 kalibratie en PIDs, hier leeg
+        n(r.dipMinuut), n(r.dipSnelheid2), n(r.koelKruisen), String(r.koelVerloop || '').slice(0, 2000), n(r.tankL), r.thermOpen === '≥88' ? '≥88' : n(r.thermOpen)]);
+      liveV18Head(sheet);
       if (r.health && typeof r.health === 'object') {
         const h = r.health, hs = tab(TAB_HEALTH, HEALTH_HEAD);
         addRow(hs, [dag(r.datum), String(r.start || '').slice(0, 5), n(h.duur), n(h.stGem), n(h.ltGem), n(h.knock), n(h.wot), n(h.lim), n(h.kat), n(h.katMax),
-          n(h.pk), n(h.mafGem), n(h.cut), n(h.tank), n(h.baro), n(h.dip)]);
+          n(h.pk), n(h.mafGem), n(h.cut), n(h.tank), n(h.baro), n(h.dip),
+          n(h.katVensters), n(h.katHz), n(h.katSwitch), n(h.katSd), String(h.ecuKat || '').slice(0, 40), n(h.cthrMax), String(h.pingelErgste || '').slice(0, 200),
+          n(h.corrStat), n(h.corrKruis), n(h.tankL)]);
       }
       const k = kalibratie(true);
       let th = { status: '?' };
@@ -114,7 +149,34 @@ function out(obj) { return ContentService.createTextOutput(JSON.stringify(obj)).
 function n(v) { return (v === '' || v == null || isNaN(Number(v))) ? '' : Number(v); }
 function dag(s) { return /^\d{4}-\d{2}-\d{2}$/.test(s) ? Utilities.parseDate(s + ' 12:00', TZ, 'yyyy-MM-dd HH:mm') : new Date(); }
 function dagStr(d) { return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
-function addRow(sheet, row) { sheet.appendRow(row); const r = sheet.getLastRow(); sheet.getRange(r, 1).setNumberFormat('dd-mm-yyyy'); return r; }
+function addRow(sheet, row) { breed(sheet, row.length); sheet.appendRow(row); const r = sheet.getLastRow(); sheet.getRange(r, 1).setNumberFormat('dd-mm-yyyy'); return r; }
+/** Maakt kolommen bij als het tabblad te smal is (Saab Live had eerst maar 12 kolommen). */
+function breed(sheet, cols) { const m = sheet.getMaxColumns(); if (m < cols) sheet.insertColumnsAfter(m, cols - m); }
+function liveV18Head(sheet) {
+  breed(sheet, LIVE_V18_COL + LIVE_HEAD_V18.length - 1);
+  const cur = sheet.getRange(1, LIVE_V18_COL, 1, LIVE_HEAD_V18.length).getValues()[0];
+  LIVE_HEAD_V18.forEach((h, i) => { if (cur[i] === '' || cur[i] == null) sheet.getRange(1, LIVE_V18_COL + i).setValue(h).setFontWeight('bold'); });
+}
+/** Voor ping: laatst berekende tankinhoud + kat/pingel-geschiedenis van de laatste 10 ritten. */
+function pingExtra() {
+  const o = {}, ss = SpreadsheetApp.getActive();
+  try {
+    const lv = ss.getSheetByName(TAB_LIVE);
+    if (lv && lv.getLastRow() >= 2 && lv.getMaxColumns() >= 33) {
+      const last = Math.max(2, lv.getLastRow() - 9), rows = lv.getRange(last, 1, lv.getLastRow() - last + 1, 33).getValues();
+      for (let i = rows.length - 1; i >= 0; i--) { const r = rows[i]; if (typeof r[32] === 'number' && r[0] instanceof Date) {
+        const hm = String(r[1] || '00:00').split(':'), d = new Date(r[0]); d.setHours(+hm[0] || 0, (+hm[1] || 0) + (+r[2] || 0), 0, 0);
+        o.tankL = r[32]; o.tankT = d.getTime(); break; } }
+    }
+    const hs = ss.getSheetByName(TAB_HEALTH);
+    if (hs && hs.getLastRow() >= 2 && hs.getMaxColumns() >= 20) {
+      const last = Math.max(2, hs.getLastRow() - 9), rows = hs.getRange(last, 1, hs.getLastRow() - last + 1, 20).getValues().reverse();
+      o.hist = { kat: rows.filter(r => typeof r[16] === 'number' && r[16] >= 2).map(r => typeof r[18] === 'number' ? r[18] : r[19]).filter(v => typeof v === 'number'),
+                 pingel: rows.filter(r => typeof r[16] === 'number').map(r => typeof r[5] === 'number' ? r[5] : 0) };
+    }
+  } catch (e) { o.pingFout = String(e); }
+  return o;
+}
 function tab(name, head) {
   const ss = SpreadsheetApp.getActive();
   let sh = ss.getSheetByName(name);
@@ -124,6 +186,7 @@ function tab(name, head) {
     sh.setFrozenRows(1);
     return sh;
   }
+  breed(sh, head.length);
   const cur = sh.getRange(1, 1, 1, head.length).getValues()[0];
   head.forEach((h, i) => { if (cur[i] === '' || cur[i] == null) sh.getRange(1, i + 1).setValue(h).setFontWeight('bold'); });
   return sh;
