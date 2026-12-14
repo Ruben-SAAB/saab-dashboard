@@ -1,5 +1,5 @@
 /**
- * Saab Live → Google Sheet (Saab_Verbruik) — versie 4 (bij Saab Live v18)
+ * Saab Live → Google Sheet (Saab_Verbruik) — versie 5 (bij Saab Live v19)
  *
  * Plak dit script in de sheet via Extensies → Apps Script (vervang alles).
  * Projectinstellingen → Scripteigenschappen: TOKEN = <je eigen geheime code> (blijft staan bij een update).
@@ -20,17 +20,22 @@
  *  - pingel  → elke pingel-gebeurtenis met context naar tabblad "Pingel" (wordt vanzelf aangemaakt)
  *  - diag    → uitslagen van de Diagnoserit en losse tests naar tabblad "Diagnose" (wordt vanzelf aangemaakt)
  *  - ping    → geeft ook de laatst berekende tankinhoud en de kat/pingel-geschiedenis terug (voor een tweede telefoon)
+ *  - ping (v5) → geeft ook de laatste tankbeurt uit "Saab Fuel Log" terug (datum + liters, kolom A en D): de app rekent daarmee
+ *               de tank na het tanken uit (stand vóór tanken + getankt − verbruikt sinds tanken).
  *  - na elke rit: verbruik-kalibratie uit je tankbeurten (Saab Live, X1:Z1) en de thermostaat-check.
  *    Verbruik-kalibratie gebruikt alleen ritten van Saab Live v16 of nieuwer (v15 rekende kruisen op de snelweg soms als 0 liter).
  *    Thermostaat-check: per rit van 20+ min telt de GEMIDDELDE koelvloeistof na de eerste 15 minuten
  *    (oudere ritten zonder die meting: de maximale). Onder 85 °C = te koud.
  *    Komt de thermostaat-check op rood, dan zet het script voor de volgende ochtend 09:00 een herinnering
  *    in je privé-agenda "Claude Prive" (hooguit één keer per 14 dagen). Nooit in je gedeelde agenda.
+ *    v5: die herinnering staat UIT (THERMO_HERINNERING = false): de thermostaat is bevestigd defect (13-12-2026) en staat op
+ *    de werkbon. Zet hem na de vervanging weer op true als je de controle terug wilt.
  * Zonder de juiste code wordt niets weggeschreven.
  */
 const TZ = 'Europe/Amsterdam';
 const TAB_OND = 'Onderhoud', TAB_LIVE = 'Saab Live', TAB_SPRINT = 'Sprints', TAB_TANK = 'Saab Fuel Log', TAB_HEALTH = 'Gezondheid', TAB_PINGEL = 'Pingel', TAB_DIAG = 'Diagnose';
 const AGENDA = 'Claude Prive';
+const THERMO_HERINNERING = false;   // v5: uit tot de thermostaat vervangen is
 const LIVE_HEAD = ['Datum', 'Start', 'Duur (min)', 'Afstand (km)', 'Max turbodruk (bar)', 'Max snelheid (km/u)', 'Max toerental',
   'Max koelvloeistof (°C)', 'Max inlaatlucht (°C)', 'Min accu rijdend (V)', 'Storingscodes', 'Opmerking',
   'Buitentemp (°C)', 'Bron buitentemp', 'Liters (app, ruw)', 'Verbruik (L/100km, app ruw)',
@@ -60,7 +65,7 @@ function doPost(e) {
     const token = PropertiesService.getScriptProperties().getProperty('TOKEN');
     if (!token || body.token !== token) return out({ ok: false, error: 'ongeldige code' });
 
-    if (body.type === 'ping') { const k = kalibratie(false); return out(Object.assign({ ok: true, versie: 4, fuelF: k.factor, fuelN: k.n }, pingExtra())); }
+    if (body.type === 'ping') { const k = kalibratie(false); return out(Object.assign({ ok: true, versie: 5, fuelF: k.factor, fuelN: k.n }, pingExtra())); }
 
     if (body.type === 'pingel') {
       const p = body.pingel || {};
@@ -174,6 +179,12 @@ function pingExtra() {
       o.hist = { kat: rows.filter(r => typeof r[16] === 'number' && r[16] >= 2).map(r => typeof r[18] === 'number' ? r[18] : r[19]).filter(v => typeof v === 'number'),
                  pingel: rows.filter(r => typeof r[16] === 'number').map(r => typeof r[5] === 'number' ? r[5] : 0) };
     }
+    const tk = ss.getSheetByName(TAB_TANK);
+    if (tk && tk.getLastRow() >= 2) {
+      const last = Math.max(2, tk.getLastRow() - 14), rows = tk.getRange(last, 1, tk.getLastRow() - last + 1, 4).getValues();
+      for (let i = rows.length - 1; i >= 0; i--) { const r = rows[i];
+        if (r[0] instanceof Date && typeof r[3] === 'number' && r[3] > 0) { o.fill = { d: dagStr(r[0]), L: Math.round(r[3] * 100) / 100, km: typeof r[1] === 'number' ? r[1] : '' }; break; } }
+    }
   } catch (e) { o.pingFout = String(e); }
   return o;
 }
@@ -237,6 +248,7 @@ function thermostaatStatus() {
 function thermostaat() {
   const st = thermostaatStatus();
   if (st.status !== 'rood') return st;
+  if (!THERMO_HERINNERING) { st.herinnering = 'uit'; return st; }
   const p = PropertiesService.getScriptProperties(), vorige = p.getProperty('thermoHerinnering');
   if (vorige && (Date.now() - new Date(vorige).getTime()) / 864e5 < THERMO.herhaalDagen) return st;
   const cals = CalendarApp.getCalendarsByName(AGENDA);
