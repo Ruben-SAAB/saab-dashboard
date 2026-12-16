@@ -90,27 +90,75 @@ main{padding:12px 14px 28px;max-width:1100px;margin:0 auto}
   .meta{margin-top:6px;font-size:12px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden}.meta span{overflow:hidden;text-overflow:ellipsis}
 }
 
+/* v20: tabbalk met drie grote knoppen + twee iconen */
+.tabs{gap:4px}.tabs button.big{background:rgba(0,0,0,.45);border-radius:10px 10px 0 0;flex:1 1 0;min-height:60px!important;font-size:19px!important;padding:0 4px!important;letter-spacing:.3px}
+.tabs button.ico{flex:0 0 52px;min-height:60px!important;font-size:22px!important;padding:0!important}
+@media (max-height:780px){.tabs button.big,.tabs button.ico{min-height:52px!important}}
+#t-pk .l{letter-spacing:-.5px;margin-left:-2px;text-overflow:clip!important}
+@media (max-width:400px){.tabs button.big{font-size:16px!important;letter-spacing:0}.tabs button.ico{flex-basis:46px}}
+/* v20: wachtrij-icoon en één-blik-knop in de bovenbalk */
+.qico{min-height:36px;padding:0 8px;border-radius:18px;background:#3a2a10;color:#ffe2b0;box-shadow:inset 0 0 0 1px #6b4c16;font-size:14px;white-space:nowrap}
+.icob{min-width:44px;padding:0 8px!important;font-size:20px}
+.icob[aria-pressed=true]{color:var(--sid);box-shadow:inset 0 0 0 1px var(--sid2)}
+/* v20: schakellamp (rand rond het hele scherm) */
+#shift{position:fixed;inset:0;pointer-events:none;z-index:70;box-shadow:inset 0 0 0 0 transparent;transition:box-shadow .08s}
+#shift.pre{box-shadow:inset 0 0 0 10px #ffb03b,inset 0 0 40px 10px rgba(255,176,59,.5)}
+#shift.go{box-shadow:inset 0 0 0 16px #ff2a1a,inset 0 0 60px 20px rgba(255,42,26,.6);animation:shfl .16s steps(2) infinite}
+@keyframes shfl{50%{box-shadow:inset 0 0 0 16px transparent}}
+@media (prefers-reduced-motion:reduce){#shift.go{animation:none!important}}
+/* v20: nachtmodus = donkere laag over alles behalve meldingen */
+#dim{position:fixed;inset:0;pointer-events:none;z-index:44;background:#000;opacity:0;transition:opacity 2s}
+body.night #dim{opacity:.42}body.night #rain{opacity:.15}
+/* v20: Autobahn-balk op Live */
+.abar{margin:0 0 8px;padding:6px 12px 7px;border-radius:12px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);font-size:15px;line-height:1.25}
+.abar .r1{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.abar b{font-weight:400;font-size:22px;white-space:nowrap}
+.abar .ai{color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.abar .ai span{color:var(--mut)}
+.abar .ak{font-size:22px;white-space:nowrap;color:var(--ink)}
+.abar.g{box-shadow:inset 0 0 0 2px #2fd35a;background:#06260f}.abar.g b{color:#6bff8a;text-shadow:var(--glow)}
+.abar.s{box-shadow:inset 0 0 0 2px var(--warn);background:#2a1e08}.abar.s b{color:var(--warn)}
+.abar.r{box-shadow:inset 0 0 0 2px var(--bad);background:#2a0d0a}.abar.r b{color:var(--bad)}
+.abar.n b{color:var(--mut)}
+.abar.end{animation:pulse 1s infinite}
+/* v20: één-blik-modus */
+#glance{position:fixed;inset:0;z-index:48;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;padding:12px;text-align:center}
+#glX{position:absolute;top:max(10px,env(safe-area-inset-top));right:10px;min-width:52px;min-height:52px;font-size:22px}
+.glspd b{display:block;font-weight:400;font-size:min(34vw,30vh);line-height:.95;color:var(--sid);text-shadow:0 0 18px rgba(107,255,138,.6);font-variant-numeric:tabular-nums}
+.glspd i,.glbst i{font-style:normal;color:var(--mut);font-size:22px}
+.glbst b{font-weight:400;font-size:min(18vw,15vh);color:var(--ink);font-variant-numeric:tabular-nums;margin-right:8px}.glbst span{display:block;color:var(--mut);font-size:22px}
+.glab{width:100%;max-width:640px}.glab .abar{font-size:20px;padding:14px 16px}.glab .abar b{font-size:34px}.glab .abar .ak{font-size:34px}.glab .abar .ai{white-space:normal}
+.glw{font-size:24px;color:var(--bad);min-height:1.2em;max-width:640px}.glw.amber{color:var(--warn)}
 </style>
 </head>
 <body>
 <canvas id="rain" aria-hidden="true"></canvas>
 <header class="top">
   <div class="brand"><img id="emblemImg" class="hide" alt=""><svg id="emblemSvg" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17.5" fill="none" stroke="#6bff8a" stroke-width="2"/><circle cx="20" cy="20" r="13.5" fill="none" stroke="#2fd35a" stroke-width="1" stroke-dasharray="2 2.6"/><g fill="#6bff8a"><path d="M20 20 L20 8 A12 12 0 0 1 27.5 10.6Z" opacity=".95"/><path d="M20 20 L31.4 16.3 A12 12 0 0 1 30.4 24.3Z" opacity=".75"/><path d="M20 20 L27 29.7 A12 12 0 0 1 19.4 32Z" opacity=".95"/><path d="M20 20 L8.6 23.7 A12 12 0 0 1 9.6 15.7Z" opacity=".75"/><path d="M20 20 L13 10.3 A12 12 0 0 1 20.6 8Z" opacity=".95"/></g><circle cx="20" cy="20" r="3.2" fill="#000" stroke="#6bff8a" stroke-width="1.5"/></svg><div><span class="dot" id="dot" style="display:inline-block;margin-right:6px;vertical-align:middle"></span>SAAB LIVE<small>9-3 · B207 · OBD-II</small></div></div>
+  <button class="qico hide" id="qIco" title="Ritten die nog naar de sheet moeten (tik om nu te versturen)" aria-label="Wachtrij"></button>
+  <button class="sec icob" id="btnGlance" aria-pressed="false" title="Één-blik-modus" aria-label="Één-blik-modus">◎</button>
   <button class="sec" id="btnDemo" aria-pressed="false">Demo</button>
   <button class="pri" id="btnConn">Verbind</button>
 </header>
 <nav class="tabs" role="tablist">
-  <button role="tab" aria-selected="true" data-tab="live">Live</button>
-  <button role="tab" aria-selected="false" data-tab="sprint">Sprints</button>
-  <button role="tab" aria-selected="false" data-tab="diag">Diagnose</button>
-  <button role="tab" aria-selected="false" data-tab="health">Health</button>
-  <button role="tab" aria-selected="false" data-tab="codes">Codes</button>
-  <button role="tab" aria-selected="false" data-tab="set" aria-label="Instellingen" title="Instellingen">⚙</button>
+  <button role="tab" aria-selected="true" data-tab="live" class="big">Live</button>
+  <button role="tab" aria-selected="false" data-tab="sprint" class="big">Sprints</button>
+  <button role="tab" aria-selected="false" data-tab="diag" class="big">Diagnose</button>
+  <button role="tab" aria-selected="false" data-tab="health" class="ico" aria-label="Health en storingscodes" title="Health en storingscodes">♥</button>
+  <button role="tab" aria-selected="false" data-tab="set" class="ico" aria-label="Instellingen" title="Instellingen">⚙</button>
 </nav>
+<div id="shift" aria-hidden="true"></div>
+<div id="dim" aria-hidden="true"></div>
+<div id="glance" class="hide" role="dialog" aria-label="Één-blik-modus">
+  <button id="glX" class="sec" aria-label="Één-blik-modus sluiten">✕</button>
+  <div class="glab" id="glAb"></div>
+  <div class="glspd"><b id="glSpd">–</b><i>km/u</i></div>
+  <div class="glbst"><b id="glBst">–</b><i>bar</i><span id="glRpm"></span></div>
+  <div class="glw" id="glW"></div>
+</div>
 <main>
 <div class="alert" id="alert" role="alert"></div>
 
 <section id="tab-live">
+  <div class="abar hide" id="abBar" role="status" aria-live="polite"></div>
   <div class="live">
     <div class="card gauge" id="gauge" title="Tik om de piekwaarde te wissen">
       <svg id="gsvg" viewBox="0 0 400 300" aria-hidden="true">
@@ -247,7 +295,7 @@ main{padding:12px 14px 28px;max-width:1100px;margin:0 auto}
 .empty{color:var(--sid);font-family:var(--mono);padding:12px 0}
 </style>
 <section id="tab-codes" class="codes hide">
-  <h2>Storingscodes</h2>
+  <h2 style="margin-top:22px">Storingscodes</h2>
   <div class="row">
     <button class="pri" id="btnRead">Codes uitlezen</button>
     <button class="sec" id="btnSend" disabled>Naar onderhoudslog</button>
@@ -298,6 +346,12 @@ main{padding:12px 14px 28px;max-width:1100px;margin:0 auto}
   </div>
   <p class="note">Het embleem wordt alleen op deze telefoon bewaard en komt niet online.</p>
   <label class="row" style="align-items:center;gap:10px;min-height:44px"><input type="checkbox" id="rainOn" style="width:22px;height:22px;accent-color:#2fd35a"> Vallende code op de achtergrond</label>
+  <div class="field"><label for="nightMode">Nachtmodus (scherm minder fel)</label><select id="nightMode"><option value="auto">Automatisch na zonsondergang</option><option value="aan">Altijd aan</option><option value="uit">Uit</option></select><small id="nightNote"></small></div>
+  <label class="row" style="align-items:center;gap:10px;min-height:44px"><input type="checkbox" id="glAuto" style="width:22px;height:22px;accent-color:#2fd35a"> Één-blik-modus vanzelf boven 180 km/u (terug onder 160)</label>
+  <p class="note">Één-blik toont alleen snelheid, turbodruk, waarschuwingen en de Autobahn-status, heel groot. Met ◎ bovenin zet je hem ook zelf aan of uit. De schakellamp (oranje rand vanaf 5800 tpm, rood knipperend vanaf 6100 tpm) werkt altijd; geluid volgt de instelling bij Meldingen.</p>
+  <h2 style="margin-top:26px">Autobahn</h2>
+  <label class="row" style="align-items:center;gap:10px;min-height:44px"><input type="checkbox" id="abOn" style="width:22px;height:22px;accent-color:#2fd35a"> Autobahn-modus (in Duitsland: stukken zonder limiet via GPS)</label>
+  <p class="note" id="abNote">Groen = geen limiet, oranje = soms limiet (nat wegdek, matrixborden), rood = nu limiet (tijdvenster). Met het A-nummer, tot welke afrit en hoeveel km nog; vlak vóór het einde een melding. Bron: OpenStreetMap; borden langs de weg gaan altijd voor.</p>
   <h2 style="margin-top:26px">Meldingen tijdens het rijden</h2>
   <div class="field"><label for="voiceMode">Suggesties en diagnose</label><select id="voiceMode"><option value="spraak">Spraak + piepjes</option><option value="piep">Alleen piepjes</option><option value="uit">Uit (alleen op het scherm)</option></select>
   <small id="voiceNote"></small></div>
@@ -324,7 +378,7 @@ function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;',
 // ---------- tabs ----------
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.tab==='health')setTimeout(()=>renderHealth(),0);if(b.dataset.tab==='diag')setTimeout(()=>renderDiag(),0);
   document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',x===b));
-  for(const t of ['live','sprint','diag','health','codes','set'])$('tab-'+t).classList.toggle('hide',t!==b.dataset.tab);
+  for(const t of ['live','sprint','diag','health','set'])$('tab-'+t).classList.toggle('hide',t!==b.dataset.tab);
   const g=$('gauge');if(b.dataset.tab==='sprint')$('sGauge').appendChild(g);else if(b.dataset.tab==='live')document.querySelector('#tab-live .live').prepend(g);
 }));
 
@@ -334,7 +388,7 @@ $('url').value=store.get('url','');$('tok').value=store.get('tok','');
 $('tCool').value=lim.cool;$('tIat').value=lim.iat;
 $('btnSave').addEventListener('click',()=>{store.set('url',$('url').value.trim());store.set('tok',$('tok').value.trim());log('Koppeling opgeslagen.');flash('Koppeling opgeslagen.','amber');});
 $('btnSaveT').addEventListener('click',()=>{lim.cool=+$('tCool').value||105;lim.iat=+$('tIat').value||55;store.set('tCool',lim.cool);store.set('tIat',lim.iat);flash('Grenzen opgeslagen.','amber');});
-$('btnTest').addEventListener('click',async()=>{const r=await sendSheet({type:'ping'});flash(r.ok?('Koppeling werkt · script versie '+(r.versie??'oud')+((r.versie??0)<5?' – werk Code.gs bij naar versie 5':'')):'Koppeling mislukt: '+r.msg,r.ok?'amber':'');});
+$('btnTest').addEventListener('click',async()=>{const r=await sendSheet({type:'ping'});flash(r.ok?('Koppeling werkt · script versie '+(r.versie??'oud')+((r.versie??0)<6?' – werk Code.gs bij naar versie 6 (literprijs voor Kosten rit)':'')):'Koppeling mislukt: '+r.msg,r.ok?'amber':'');});
 
 // ---------- tegels ----------
 const T=[
@@ -343,7 +397,7 @@ const T=[
   {k:'amb',l:'Buiten',u:'°C',min:-10,max:35},
   {k:'tank',l:'Tank',u:'L',min:0,max:58},
   {k:'pk',l:'Vermogen ≈',u:'pk',min:0,max:260},
-  {k:'load',l:'Belasting',u:'%',min:0,max:100},
+  {k:'kost',l:'Kosten rit',u:'€',min:0,max:15,d:2},
   {k:'fuel',l:'Verbruik',u:'L/100',min:0,max:20,d:1,sub:1,two:1},
   {k:'emb'},
   {k:'oil',l:'Olie (schatting)',u:'°C',min:20,max:110,wide:1}];
@@ -352,7 +406,7 @@ const val={};
 const VB=[];
 function setVal(k,v){
   tripVal(k,v);if(k==='volt'&&v!=null&&!isNaN(v)){VB.push({t:performance.now(),v});while(VB.length&&performance.now()-VB[0].t>120000)VB.shift();}
-  if(k==='speed'){val.speed=v;$('spd').textContent=v==null||isNaN(v)?'–':Math.round(v);return;}
+  if(k==='speed'){val.speed=v;$('spd').textContent=v==null||isNaN(v)?'–':Math.round(v);glSpeed(v);return;}
   if(k==='fuel'&&v==null){const e=$('t-fuel');e.classList.add('na');e.querySelector('span').textContent='–';$('fuelS').textContent='';return;}
   if(k==='emb')return;
   val[k]=v;const t=T.find(x=>x.k===k);if(!t)return;
@@ -395,7 +449,7 @@ function setBoost(b){
   $('peakTxt').textContent=(peak>=0?'+':'')+peak.toFixed(2).replace('.',',');
 }
 $('gauge').addEventListener('click',()=>{peak=null;if(val.boost!=null)setBoost(val.boost);});
-function setRpm(r){tripVal('rpm',r);val.rpm=r;gearTick(r);$('rpm').textContent=r==null?'–':Math.round(r/10)*10;}
+function setRpm(r){tripVal('rpm',r);val.rpm=r;gearTick(r);shiftLight(r);$('rpm').textContent=r==null?'–':Math.round(r/10)*10;}
 
 // ---------- olietemperatuur ----------
 // De B207 heeft (normaal) geen olietemperatuursensor: dan schatten we. Geeft de auto PID 5C door, dan gebruiken we die meting.
@@ -474,7 +528,7 @@ let state='off';
 function setState(s,txt){
   state=s;$('dot').className='dot '+({on:'on',demo:'demo',busy:'busy'}[s]||'');
   $('btnConn').textContent=s==='on'||s==='busy'?'Verbreek':'Verbind';
-  $('btnDemo').setAttribute('aria-pressed',s==='demo');$('btnDemo').textContent=s==='demo'?'Stop':'Demo';
+  $('btnDemo').classList.toggle('hide',s==='on'||s==='busy');$('btnDemo').setAttribute('aria-pressed',s==='demo');$('btnDemo').textContent=s==='demo'?'Stop':'Demo';
   if(txt)$('meta').innerHTML=`<span>${esc(txt)}</span>`;
   keepAwake(s==='on'||s==='demo');
 }
@@ -485,7 +539,7 @@ function startDemo(){
   stopAll();setState('demo','Demo-modus: verzonnen waarden om het scherm te bekijken.');oilStart();
   let t=0,c=48;
   demoT=setInterval(()=>{t+=.1;const pull=(Math.sin(t*.45)+1)/2;const th=Math.max(0,Math.min(100,pull*110-10));
-    const rpm=900+th*45+Math.sin(t*3)*60;const b=-0.65+th/100*1.95+Math.sin(t*7)*.03;
+    const rpm=900+th*53+Math.sin(t*3)*60;const b=-0.65+th/100*1.95+Math.sin(t*7)*.03;
     c=Math.min(92,c+.08);setRpm(rpm);setBoost(Math.min(1.35,b));
     setVal('cool',Math.round(c));setVal('iat',Math.round(24+th*.18));setVal('volt',13.9+Math.sin(t)*.1);
     const sp=Math.round(40+pull*90);setVal('speed',sp);sprintSample(performance.now(),sp,true);setVal('thr',Math.round(th));setVal('load',Math.round(20+th*.75));
@@ -532,7 +586,7 @@ async function connect(){
     log('Protocol '+dp+', '+supported.size+' PIDs ondersteund.');pidReport();
     if(supported.has(0x33)){const b=pidBytes(await cmd('0133'),'33');if(b)baro=b[0];}
     setState('on',(dev.name||'Adapter')+' · protocol '+dp+' · luchtdruk '+baro+' kPa');oilStart();
-    tripStart();running=true;loopP=loop();ambStart();gpsStart();if(store.get('url',''))sendSheet({type:'ping'});
+    tripStart();running=true;loopP=loop();ambStart();gpsStart();abStart();if(store.get('url',''))sendSheet({type:'ping'});
   }catch(e){
     const cancelled=e.name==='NotFoundError';setState('off',cancelled?'Niet verbonden':'Mislukt: '+e.message);
     if(!cancelled){log(e.name+': '+e.message);flash('Verbinden mislukt: '+e.message);}
@@ -592,7 +646,7 @@ async function loop(){
 }
 function stopAll(){
   tripEnd();
-  running=false;clearInterval(demoT);demoT=null;oilStop();gpsStop();clearInterval(AMB.timer);AMB.timer=null;clearTimeout(AMB.retry);AMB.v=null;AMB.src='';tankSave();TK.est=null;TK.buf=[];TK.lo=null;TK.lastCorr=0;TK.sesMin=null;TK.asked=false;TO.on=false;TO.res=null;KS.active=false;KW=null;TST.mode=null;TST.list=[];ONE.length=0;DG.active=false;DG.cur=null;SUG.cur=null;SUG.no.clear();LT.on=false;LT.cancel=true;TB.res=null;$('tb').classList.add('hide');$('sug').classList.add('hide');PKT.pk=null;F.lh=null;F.ema=null;F.t=null;F.fs=null;F.cutPrev=false;SP.buf=[];SP.until=0;if(SP.arm){clearArmTimers(SP.arm);SP.arm.ph='wait';SP.arm.since=null;}H.tm=null;H.ped=null;H.cthr=null;H.tank=null;H.cat=null;{const al=$('t-amb')&&$('t-amb').querySelector('.l');if(al)al.textContent='Buiten';}
+  running=false;clearInterval(demoT);demoT=null;oilStop();gpsStop();abStop();shiftLight(null);clearInterval(AMB.timer);AMB.timer=null;clearTimeout(AMB.retry);AMB.v=null;AMB.src='';tankSave();TK.est=null;TK.buf=[];TK.lo=null;TK.lastCorr=0;TK.sesMin=null;TK.asked=false;TO.on=false;TO.res=null;KS.active=false;KW=null;TST.mode=null;TST.list=[];ONE.length=0;DG.active=false;DG.cur=null;SUG.cur=null;SUG.no.clear();LT.on=false;LT.cancel=true;TB.res=null;$('tb').classList.add('hide');$('sug').classList.add('hide');PKT.pk=null;F.lh=null;F.ema=null;F.t=null;F.fs=null;F.cutPrev=false;SP.buf=[];SP.until=0;if(SP.arm){clearArmTimers(SP.arm);SP.arm.ph='wait';SP.arm.since=null;}H.tm=null;H.ped=null;H.cthr=null;H.tank=null;H.cat=null;{const al=$('t-amb')&&$('t-amb').querySelector('.l');if(al)al.textContent='Buiten';}
   try{dev&&dev.gatt.connected&&dev.gatt.disconnect();}catch(e){}
   setState('off','Niet verbonden');setBoost(null);setRpm(null);T.forEach(t=>setVal(t.k,null));setVal('speed',null);peak=null;$('peakTxt').textContent='–';checkAlerts();
 }
@@ -631,9 +685,10 @@ async function sendSheet(body){
   try{const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,token})});
     const j=await res.json();log('Sheet: '+JSON.stringify(j));
     if(j.ok&&typeof j.fuelF==='number'&&j.fuelF>0.5&&j.fuelF<2){fuelF=j.fuelF;store.set('fuelF',fuelF);store.set('fuelN',j.fuelN||0);fuelNote();}
-    if(j.ok&&j.versie!=null){store.set('scriptV',j.versie);if(j.versie<5&&!sendSheet.told){sendSheet.told=true;flash('Werk het Apps Script in je sheet bij naar versie 5 (tankbeurt voor de tankberekening). De app werkt ook zonder.');}}
+    if(j.ok&&j.versie!=null){store.set('scriptV',j.versie);if(j.versie<6&&!sendSheet.told){sendSheet.told=true;flash('Werk het Apps Script in je sheet bij naar versie 6 (literprijs voor Kosten rit). De app werkt ook zonder.');}}
     if(j.ok&&typeof j.tankL==='number'&&j.tankT){const st=store.get('tankEst',null);if((!st||j.tankT>st.t+60000)&&TK.est==null)store.set('tankEst',{L:j.tankL,t:j.tankT});}
     if(j.ok&&j.fill)safe(tankFill)(j.fill);
+    if(j.ok&&j.fill&&typeof j.fill.p==='number'&&j.fill.p>0.8&&j.fill.p<4)store.set('lastFill',j.fill);
     if(j.ok&&j.hist){for(const [k,a] of [['katHist',j.hist.kat],['pingHist',j.hist.pingel]])if(Array.isArray(a)&&a.length>store.get(k,[]).length)store.set(k,a.map(v=>({v,t:0})));}
     return j.ok?{ok:true,versie:j.versie}:{ok:false,msg:j.error||'onbekend'};}
   catch(e){log('Sheet-fout: '+e.message);return {ok:false,msg:e.message};}
@@ -669,7 +724,7 @@ function tripEnd(){if(trip)krEnd(Date.now());if(KS.active)katSessionEnd();const 
     maxBoost:t.maxB==null?'':Math.round(t.maxB*100)/100,maxSnelheid:Math.round(t.maxV),maxRpm:Math.round(t.maxR),maxKoel:t.maxC??'',maxInlaat:t.maxI??'',minAccu:t.minV==null?'':Math.round(t.minV*10)/10,codes:t.codes.join(', '),
     buiten:t.amb??'',buitenBron:t.ambSrc||'',liters:t.maf?Math.round(t.liters*100)/100:'',verbruik:t.maf&&t.dist>0.5?Math.round(t.liters/t.dist*1000)/10:'',
     koel15:t.k15??'',koelGem:t.kN?Math.round(t.kSum/t.kN*10)/10:'',koelMin:t.kMin??'',
-    dip:t.dipVan==null?'':t.dip,dipVanNaar:t.dipVan==null?'':t.dipVan+' → '+t.dipNaar,dipSnelheid:t.dipSpd??'',versie:18,health:healthSummary(t,min),
+    dip:t.dipVan==null?'':t.dip,dipVanNaar:t.dipVan==null?'':t.dipVan+' → '+t.dipNaar,dipSnelheid:t.dipSpd??'',versie:20,health:healthSummary(t,min),
     dipMinuut:t.dipMin??'',dipSnelheid2:t.dipSpd2??'',koelKruisen:t.krN?Math.round(t.krSum/t.krN*10)/10:'',koelVerloop:t.kv.join(','),tankL:TK.est==null?'':Math.round(TK.est*10)/10,thermOpen:t.thermOpen};
   {const kr=katRitRatio(t.h.katWins);if(kr)histAdd('katHist',kr.r);histAdd('pingHist',t.h.knock);}
   store.set('appKm',store.get('appKm',0)+t.dist);
@@ -684,7 +739,7 @@ async function flushQueue(){if(flushing||!store.get('url',''))return;flushing=tr
       q=store.get('ritQueue',[]);q.shift();store.set('ritQueue',q);}}
   finally{flushing=false;queueInfo();}}
 function queuePush(it){const q=store.get('ritQueue',[]);q.push(it);store.set('ritQueue',q.slice(-150));queueInfo();}
-function queueInfo(){const n=store.get('ritQueue',[]).length,el=$('ritQ');if(el)el.textContent=n?n+(n===1?' item wacht':' items wachten')+' op versturen (ritten/sprints; gaat vanzelf zodra er internet is).':'Alle ritten en sprints zijn verstuurd.';}
+function queueInfo(){const n=store.get('ritQueue',[]).length,el=$('ritQ');{const q=$('qIco');if(q){q.classList.toggle('hide',!n);q.textContent='⇡ '+n;q.title=n+(n===1?' rit/meting wacht':' ritten/metingen wachten')+' op versturen naar de sheet (tik om nu te versturen)';}}if(el)el.textContent=n?n+(n===1?' item wacht':' items wachten')+' op versturen (ritten/sprints; gaat vanzelf zodra er internet is).':'Alle ritten en sprints zijn verstuurd.';}
 addEventListener('online',flushQueue);setTimeout(flushQueue,3000);
 
 // ---------- wat geeft de auto door (ondersteunde PIDs) ----------
@@ -750,7 +805,7 @@ function fuelCut(){
 const PKT={pk:null,t:0};
 function pkTile(g,t){const v=Math.round(g*1.25);setVal('pk',v);
   if(PKT.pk==null||v>=PKT.pk||t-PKT.t>8000){PKT.pk=v;PKT.t=t;}
-  const l=$('t-pk')&&$('t-pk').querySelector('.l');if(l)l.textContent=PKT.pk>=60?'Vermogen ↑'+PKT.pk:'Vermogen (230)';}
+  const l=$('t-pk')&&$('t-pk').querySelector('.l');if(l)l.textContent=PKT.pk>=60?'Vermogen ↑'+PKT.pk:'Vermogen 230';}
 function onMaf(g,t){
   const cut=fuelCut();
   const corr=Math.max(.75,Math.min(1.25,1+(F.stft+F.ltft)/100));
@@ -1384,6 +1439,179 @@ $('btnSpReset').addEventListener('click',()=>{if(!confirmReset())return;SP.best=
 let resetArm=0;function confirmReset(){const b=$('btnSpReset');if(Date.now()-resetArm<4000){b.textContent='Records op deze telefoon wissen';return true;}resetArm=Date.now();b.textContent='Nog een keer tikken om te wissen';setTimeout(()=>{b.textContent='Records op deze telefoon wissen';},4000);return false;}
 renderSprints();
 
+// =====================================================================
+// v20
+// =====================================================================
+// ---------- Codes zit nu onder Health (♥) ----------
+$('tab-health').appendChild($('tab-codes'));$('tab-codes').classList.remove('hide');
+
+// ---------- kosten deze rit: liters × kalibratiefactor × literprijs van de laatste tankbeurt (script v6) ----------
+function kostTick(){const el=$('t-kost');if(!el)return;const lab=el.querySelector('.l'),setL=t=>{if(lab.textContent!==t)lab.textContent=t;};
+  if(state==='demo'){setVal('kost',1.84);setL('Kosten rit');return;}
+  if(state!=='on'||!trip)return;
+  const f=store.get('lastFill',null),L=trip.liters*fuelF,fm=(v,d)=>v.toFixed(d).replace('.',',');
+  if(!trip.maf){setVal('kost',null);setL('Kosten rit');return;}
+  if(!f||!(f.p>0)){setVal('kost',null);setL('Kosten (prijs volgt)');el.title=fm(L,1)+' L; literprijs komt van het script (versie 6).';return;}
+  setVal('kost',L*f.p);setL('Kosten rit');el.title=fm(L,1)+' L × € '+fm(f.p,3)+' (tankbeurt '+f.d+')';}
+setInterval(()=>safe(kostTick)(),2000);
+
+// ---------- schakellamp: altijd actief ----------
+const SL={st:'',said:0};
+function speakShort(text){if(VO.mode!=='spraak'||!VO.voice||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.voice=VO.voice;u.lang=VO.voice.lang;u.rate=1.25;speechSynthesis.speak(u);}catch(e){}}
+function shiftLight(r){const el=$('shift');if(!el)return;let st='';
+  if(r!=null&&!isNaN(r)&&(state==='on'||state==='demo')){
+    if(r>=6100||(SL.st==='go'&&r>=6000))st='go';else if(r>=5800||(SL.st&&r>=5700))st='pre';}
+  if(st===SL.st)return;
+  if(st==='go'&&VO.mode!=='uit'){beep(1500,80,.5);setTimeout(()=>beep(1500,80,.5),120);if(performance.now()-SL.said>8000){SL.said=performance.now();speakShort('Schakelen');}}
+  else if(st==='pre'&&SL.st===''&&VO.mode!=='uit')beep(1000,50,.25);
+  SL.st=st;el.className=st;}
+
+// ---------- nachtmodus: na zonsondergang dimmen ----------
+const NM={mode:store.get('night','auto'),on:null,rise:null,set:null};
+// zonsopkomst/-ondergang (zonnehoogte −0,833°), standaard "sunrise equation"
+function sunTimes(lat,lon,date){const rad=Math.PI/180,J=Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate(),12)/864e5+2440587.5;
+  const n=Math.round(J-2451545.0009+lon/360),Js=2451545.0009-lon/360+n,M=(357.5291+0.98560028*(Js-2451545))%360,
+    C=1.9148*Math.sin(M*rad)+0.02*Math.sin(2*M*rad)+0.0003*Math.sin(3*M*rad),lam=(M+C+180+102.9372)%360,
+    Jt=Js+0.0053*Math.sin(M*rad)-0.0069*Math.sin(2*lam*rad),dec=Math.asin(Math.sin(lam*rad)*Math.sin(23.4397*rad)),
+    cw=(Math.sin(-0.833*rad)-Math.sin(lat*rad)*Math.sin(dec))/(Math.cos(lat*rad)*Math.cos(dec));
+  if(cw>1)return {rise:null,set:null,polar:'nacht'};if(cw<-1)return {rise:null,set:null,polar:'dag'};
+  const w=Math.acos(cw)/rad,ms=j=>(j-2440587.5)*864e5;return {rise:ms(Jt-w/360),set:ms(Jt+w/360)};}
+function nightTick(){let on=false;
+  if(NM.mode==='aan')on=true;
+  else if(NM.mode==='auto'){const lp=store.get('lastPos',null),la=lp?lp[1]:50.81,lo=lp?lp[0]:5.73,now=new Date(),st=sunTimes(la,lo,now);
+    NM.rise=st.rise;NM.set=st.set;on=st.polar?st.polar==='nacht':(now.getTime()<st.rise||now.getTime()>st.set);}
+  if(on!==NM.on){NM.on=on;document.body.classList.toggle('night',on);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=on?'#000000':'#050706';}
+  const nn=$('nightNote');if(nn){const hm=t=>t?new Date(t).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}):'–';
+    nn.textContent=NM.mode==='auto'?'Vandaag: zon op '+hm(NM.rise)+', onder '+hm(NM.set)+(store.get('lastPos',null)?' (laatste GPS-positie)':' (Gronsveld, tot er een GPS-positie is)')+'. Nu '+(on?'aan':'uit')+'.':'';}}
+$('nightMode').value=NM.mode;$('nightMode').addEventListener('change',e=>{NM.mode=e.target.value;store.set('night',NM.mode);nightTick();});
+setInterval(()=>safe(nightTick)(),60000);safe(nightTick)();
+
+// ---------- wachtrij-icoon ----------
+$('qIco').addEventListener('click',()=>{const n=store.get('ritQueue',[]).length;if(!navigator.onLine){flash(n+' wachtend; geen internet. Gaat vanzelf zodra er verbinding is.','amber');return;}
+  if(!store.get('url','')){flash('Nog geen sheet-koppeling ingesteld (⚙).','amber');return;}flash('Versturen: '+n+' wachtend…','amber');flushQueue();});
+
+// ---------- één-blik-modus ----------
+const GL={on:false,manual:false,auto:store.get('glAuto',true),block:false};
+function glSet(on,manual){GL.on=on;GL.manual=!!(on&&manual);$('glance').classList.toggle('hide',!on);$('btnGlance').setAttribute('aria-pressed',String(on));if(on)glRender();}
+function glSpeed(v){if(v==null||isNaN(v))return;if(GL.block&&v<160)GL.block=false;if(!GL.auto)return;
+  if(!GL.on&&!GL.block&&v>180&&(state==='on'||state==='demo'))glSet(true,false);else if(GL.on&&!GL.manual&&v<160)glSet(false);}
+function glRender(){if(!GL.on)return;const v=val.speed,b=val.boost;$('glSpd').textContent=v==null||isNaN(v)?'–':Math.round(v);
+  $('glBst').textContent=b==null?'–':(b>=0?'+':'')+b.toFixed(2).replace('.',',');$('glRpm').textContent=val.rpm==null?'':Math.round(val.rpm/10)*10+' tpm';
+  const w=$('glW'),on=alertEl.classList.contains('show');w.textContent=on?alertEl.textContent:'';w.className='glw'+(alertEl.classList.contains('amber')?' amber':'');
+  const ab=$('glAb'),h=AB.html||'';if(ab.dataset.h!==h){ab.dataset.h=h;ab.innerHTML=h;}}
+setInterval(()=>{if(GL.on)safe(glRender)();},200);
+$('btnGlance').addEventListener('click',()=>{if(GL.on){glSet(false);if((val.speed||0)>=160)GL.block=true;}else glSet(true,true);});
+$('glX').addEventListener('click',()=>{glSet(false);if((val.speed||0)>=160)GL.block=true;});
+$('glAuto').checked=GL.auto;$('glAuto').addEventListener('change',e=>{GL.auto=e.target.checked;store.set('glAuto',GL.auto);});
+
+// ---------- Autobahn-modus ----------
+// autobahn.json: stukken zonder limiet (en "soms limiet") uit OpenStreetMap, per rijbaan, vereenvoudigd tot ±50 m.
+// Herkenning: GPS-positie binnen ±45–90 m van een stuk én rijrichting binnen ±40° van de GPS-koers.
+const AB={on:store.get('abOn',true),segs:null,grid:null,loading:false,failed:0,watch:null,last:null,prev:null,match:null,miss:0,warned:new Set(),html:'',cls:''};
+const AB_BB=[5.5,47.0,15.6,55.2],AB_CS=0.01,RAD=Math.PI/180;
+const angD=(a,b)=>{const d=Math.abs(((a-b)%360+540)%360-180);return d;};
+const bearing=(x0,y0,x1,y1)=>(Math.atan2(x1-x0,y1-y0)/RAD+360)%360; // x = oost (m), y = noord (m)
+async function abLoad(){if(AB.segs||AB.loading||AB.failed>3)return;AB.loading=true;
+  try{const r=await fetch('autobahn.json');if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();
+    const S=[],G=new Map();
+    j.segs.forEach((s,si)=>{const c=s.c,n=c.length/2,lo=new Float64Array(n),la=new Float64Array(n);let X=0,Y=0;
+      for(let i=0;i<n;i++){X+=c[2*i];Y+=c[2*i+1];lo[i]=X/1e5;la[i]=Y/1e5;}
+      const k=Math.cos(la[0]*RAD)*111320,cum=new Float64Array(n);for(let i=1;i<n;i++)cum[i]=cum[i-1]+Math.hypot((lo[i]-lo[i-1])*k,(la[i]-la[i-1])*110540);
+      const seg={i:si,a:s.a,s:s.s,v:s.v,t:s.t,x:s.x||[],cd:s.cd||[],vr:s.var||null,sig:!!s.sig,base:s.base||null,free:s.free||[],lo,la,k,cum,len:cum[n-1],nx:null};
+      S.push(seg);
+      for(let i=0;i<n-1;i++){const x0=Math.floor((Math.min(lo[i],lo[i+1])-0.0012)/AB_CS),x1=Math.floor((Math.max(lo[i],lo[i+1])+0.0012)/AB_CS),
+          y0=Math.floor((Math.min(la[i],la[i+1])-0.0008)/AB_CS),y1=Math.floor((Math.max(la[i],la[i+1])+0.0008)/AB_CS);
+        for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const key=x*100000+y;let a=G.get(key);if(!a)G.set(key,a=[]);a.push(si*65536+i);}}});
+    // aansluitend vervolg: stuk waarvan het begin binnen 250 m van het einde ligt, in dezelfde richting
+    const SG=new Map();S.forEach(s=>{const key=Math.floor(s.lo[0]/0.02)*10000+Math.floor(s.la[0]/0.02);let a=SG.get(key);if(!a)SG.set(key,a=[]);a.push(s);});
+    S.forEach(s=>{const n=s.lo.length-1,ex=s.lo[n],ey=s.la[n],hb=bearing(s.lo[n-1]*s.k,s.la[n-1]*110540,ex*s.k,ey*110540);let best=null,bd=250;
+      for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(const o of SG.get((Math.floor(ex/0.02)+dx)*10000+Math.floor(ey/0.02)+dy)||[]){if(o===s)continue;
+        const d=Math.hypot((o.lo[0]-ex)*s.k,(o.la[0]-ey)*110540),ho=bearing(o.lo[0]*s.k,o.la[0]*110540,o.lo[1]*s.k,o.la[1]*110540);
+        if(d<bd&&angD(ho,hb)<=60&&(o.a===s.a||d<80)){bd=d;best=o;}}
+      s.nx=best;});
+    AB.segs=S;AB.grid=G;AB.datum=j.datum||'';log('Autobahn-databank geladen: '+S.length+' stukken (OSM '+(j.datum||'?')+').');abNote();}
+  catch(e){AB.failed++;log('Autobahn-databank laden mislukt: '+e.message);}
+  finally{AB.loading=false;}}
+function abNote(){const n=$('abNote');if(!n||!AB.segs)return;const g=AB.segs.filter(s=>s.s==='g').reduce((a,s)=>a+s.len,0)/1000,so=AB.segs.filter(s=>s.s!=='g').reduce((a,s)=>a+s.len,0)/1000;
+  n.textContent='Groen = geen limiet, oranje = soms limiet (nat wegdek, matrixborden), rood = nu limiet (tijdvenster). Databank: '+AB.segs.length+' stukken, '+Math.round(g)+' km zonder en '+Math.round(so)+' km soms limiet (rijbaan-km, OpenStreetMap '+(AB.datum||'')+', offline beschikbaar). Borden langs de weg gaan altijd voor.';}
+function abStart(){abStop();if(!AB.on||!navigator.geolocation)return;
+  AB.watch=navigator.geolocation.watchPosition(p=>safe(abFix)(p),e=>log('GPS (Autobahn): '+e.message),{enableHighAccuracy:true,maximumAge:1000,timeout:30000});}
+function abStop(){if(AB.watch!=null){navigator.geolocation.clearWatch(AB.watch);AB.watch=null;}AB.match=null;AB.prev=null;AB.last=null;AB.warned.clear();abShow(null);}
+// tijdvensters zoals in OSM: "Mo-Fr 07:00-09:00", "22:00-06:00", "Mo-Fr 06:00-19:00,Sa 08:00-14:00". true/false, of null = onbekend (nat wegdek, sneeuw, …)
+const DAYS=['Su','Mo','Tu','We','Th','Fr','Sa'];
+function dayMatch(spec,wd){return spec.split(',').some(r=>{r=r.trim();if(r==='PH')return false;const q=r.split('-').map(x=>DAYS.indexOf(x.trim())),a=q[0],b=q[1];if(a<0)return false;if(b===undefined)return wd===a;if(b<0)return false;return a<=b?wd>=a&&wd<=b:wd>=a||wd<=b;});}
+const MON={Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11};
+function condNow(cond,now){const c=String(cond).trim().replace(/^\(|\)$/g,'').trim();if(!c)return null;
+  {const di=c.match(/^(\d{4})-(\d{2})-(\d{2})\s*-\s*(\d{4})-(\d{2})-(\d{2})$/),dt=c.match(/^(\d{4}) ([A-Z][a-z]{2}) (\d{1,2})\s*-\s*(\d{4}) ([A-Z][a-z]{2}) (\d{1,2})$/);
+   if(di||dt){const mk=(y,m,d)=>new Date(+y,m,+d).getTime(),a=di?mk(di[1],di[2]-1,di[3]):mk(dt[1],MON[dt[2]],dt[3]),b=(di?mk(di[4],di[5]-1,di[6]):mk(dt[4],MON[dt[5]],dt[6]))+864e5;
+     if(isNaN(a)||isNaN(b))return null;return now.getTime()>=a&&now.getTime()<b;}}
+  if(/[a-z]{3,}/i.test(c.replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su|PH|off)\b/g,'')))return null;
+  const wd=now.getDay(),yd=(wd+6)%7,mins=now.getHours()*60+now.getMinutes();let parsed=false,any=false;
+  for(const rule of c.split(';')){let days=null,pend=[];
+    for(let part of rule.split(',')){part=part.trim();if(!part)continue;let tp=part;
+      const m=part.match(/^((?:Mo|Tu|We|Th|Fr|Sa|Su|PH)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?)(?:\s+(.+))?$/);
+      if(m){pend.push(m[1]);if(!m[2])continue;days=pend.join(',');pend=[];tp=m[2];}
+      if(tp==='off')continue;const t=tp.match(/^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$/);if(!t)return null;
+      parsed=true;const a=+t[1]*60+ +t[2],b=+t[3]*60+ +t[4],okD=w=>days==null||dayMatch(days,w);
+      if(a<=b){if(mins>=a&&mins<b&&okD(wd))any=true;}else{if(mins>=a&&okD(wd))any=true;else if(mins<b&&okD(yd))any=true;}}
+    if(pend.length){parsed=true;if(dayMatch(pend.join(','),wd))any=true;}}
+  return parsed?any:null;}
+const NLD={Mo:'ma',Tu:'di',We:'wo',Th:'do',Fr:'vr',Sa:'za',Su:'zo',PH:'feestdag',wet:'nat wegdek',snow:'sneeuw',fog:'mist',night:'nacht'};
+const condNl=c=>String(c).replace(/^\(|\)$/g,'').replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su|PH|wet|snow|fog|night)\b/g,m=>NLD[m]||m).replace(/(\d{2}):00/g,'$1');
+function abStatus(s,now){if(s.s==='g')return {c:'g',t:'GEEN LIMIET',w:''};
+  const notes=[];let red=null;
+  let freeNow='';
+  if(s.base){const fr=s.free.map(f=>condNow(f,now));
+    if(fr.some(x=>x===true))freeNow='nu vrij ('+s.free.map(condNl).join('; ')+')';else if(fr.every(x=>x===false))red={v:s.base,w:'vrij '+s.free.map(condNl).join('; ')};else notes.push(s.base+' behalve '+s.free.map(condNl).join('; '));}
+  for(const [v,c] of s.cd){const r=condNow(c,now);if(r===true){if(!red||+v<+red.v)red={v,w:condNl(c)};}else if(r===null)notes.push(v+' bij '+condNl(c));}
+  if(s.vr||s.sig)notes.push('matrixborden');
+  if(red)return {c:'r',t:'LIMIET '+red.v,w:'nu: '+red.w+(notes.length?' · '+notes.join(' · '):'')};
+  if(!notes.length)return {c:'g',t:'GEEN LIMIET',w:freeNow};
+  return {c:'s',t:'SOMS LIMIET',w:notes.join(' · ')||'voorwaarde'};}
+function abMatch(lon,lat,hd,acc){const S=AB.segs,G=AB.grid,k=Math.cos(lat*RAD)*111320,cx=Math.floor(lon/AB_CS),cy=Math.floor(lat/AB_CS),tol=Math.max(45,Math.min(90,(acc||20)+35));let best=null;const seen=new Set();
+  for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(const code of G.get((cx+dx)*100000+cy+dy)||[]){if(seen.has(code))continue;seen.add(code);
+    const s=S[Math.floor(code/65536)],i=code%65536,ax=(s.lo[i]-lon)*k,ay=(s.la[i]-lat)*110540,bx=(s.lo[i+1]-lon)*k,by=(s.la[i+1]-lat)*110540,dx2=bx-ax,dy2=by-ay,L2=dx2*dx2+dy2*dy2;
+    const u=L2?Math.max(0,Math.min(1,-(ax*dx2+ay*dy2)/L2)):0,d=Math.hypot(ax+u*dx2,ay+u*dy2);if(d>tol)continue;
+    if(hd==null)continue;const br=bearing(0,0,dx2,dy2);if(angD(br,hd)>40)continue;
+    if(!best||d<best.d)best={s,i,u,d};}
+  return best;}
+function abAhead(lon,lat,hd){if(hd==null)return null;const k=Math.cos(lat*RAD)*111320;let best=null;
+  for(const s of AB.segs){const x=(s.lo[0]-lon)*k,y=(s.la[0]-lat)*110540,d=Math.hypot(x,y);if(d>6000||d<60||(best&&d>=best.d))continue;
+    if(angD(bearing(0,0,x,y),hd)>30)continue;if(angD(bearing(s.lo[0]*s.k,s.la[0]*110540,s.lo[1]*s.k,s.la[1]*110540),hd)>50)continue;best={s,d};}
+  return best;}
+const kmT=m=>m>=9950?Math.round(m/1000)+' km':(m/1000).toFixed(1).replace('.',',')+' km';
+function abFix(p){const c=p.coords,lon=c.longitude,lat=c.latitude,now=Date.now();GC.last=GC.last&&GC.last.coords.accuracy<c.accuracy&&now-GC.last.timestamp<5000?GC.last:p;
+  if(!store.get('lastPosT',0)||now-store.get('lastPosT',0)>300000){store.set('lastPos',[Math.round(lon*1000)/1000,Math.round(lat*1000)/1000]);store.set('lastPosT',now);}
+  if(lon<AB_BB[0]||lon>AB_BB[2]||lat<AB_BB[1]||lat>AB_BB[3]||c.accuracy>150){AB.match=null;abShow(null);return;}
+  if(!AB.segs){abLoad();return;}
+  if(AB.ll&&Math.hypot((lon-AB.ll[0])*Math.cos(lat*RAD)*111320,(lat-AB.ll[1])*110540)>1500){AB.match=null;AB.prev=null;}AB.ll=[lon,lat];
+  // koers: van de GPS (bij > 15 km/u), anders uit de verplaatsing
+  const k=Math.cos(lat*RAD)*111320;let hd=null;
+  if(c.heading!=null&&!isNaN(c.heading)&&(c.speed||0)>4)hd=c.heading;
+  else if(AB.prev){const dx=(lon-AB.prev.lon)*k,dy=(lat-AB.prev.lat)*110540;if(Math.hypot(dx,dy)>=20)hd=bearing(0,0,dx,dy);}
+  if(!AB.prev||hd!=null||now-AB.prev.t>10000)AB.prev={lon,lat,t:now};
+  const spd=c.speed!=null&&!isNaN(c.speed)?c.speed:(val.speed||0)/3.6;
+  let m=abMatch(lon,lat,hd,c.accuracy);
+  if(!m&&AB.match&&now-AB.match.t<8000){m=AB.match;m.stale=true;}  // tunnel of slechte GPS: even vasthouden
+  if(m&&!m.stale)m.t=now;AB.match=m;AB.miss=m?0:AB.miss+1;
+  if(!m){const a=(spd>14)?abAhead(lon,lat,hd):null;
+    abShow(a?{c:'n',t:'Vrij stuk over '+kmT(a.d),w:a.s.a+' → tot '+a.s.t,k:''}:null);return;}
+  const s=m.s,pos=s.cum[m.i]+m.u*(s.cum[m.i+1]-s.cum[m.i]),rem=Math.max(0,s.len-pos),st=abStatus(s,new Date());
+  // doorlopend vrij: tel aansluitende stukken met dezelfde status mee
+  let tot=rem,last=s,n=0;while(last.nx&&n<30&&abStatus(last.nx,new Date()).c===st.c){last=last.nx;tot+=last.len;n++;}
+  const nxt=last.nx?abStatus(last.nx,new Date()):null;
+  const warnM=Math.max(1000,spd*20),end=tot<=warnM;
+  if(end&&st.c!=='r'&&!AB.warned.has(last.i)){AB.warned.add(last.i);const afstand=tot>=950?(Math.round(tot/100)/10).toString().replace('.',',')+' kilometer':Math.max(100,Math.round(tot/100)*100)+' meter';
+    say('Einde vrij stuk over '+afstand+(nxt&&nxt.c==='s'?', daarna soms limiet':'')+'.',520);}
+  if(tot>warnM+2000)AB.warned.delete(last.i);
+  abShow({c:st.c,t:st.t,w:s.a+' · tot '+last.t+(st.w?' · '+st.w:''),k:'nog '+kmT(tot),end:end&&st.c!=='r'});}
+function abShow(o){const el=$('abBar');if(!el)return;if(!o){if(!el.classList.contains('hide')){el.classList.add('hide');el.innerHTML='';AB.html='';}return;}
+  const w=o.w.split(' · '),h=`<div class="r1"><b>${esc(o.t)}</b>${o.k?'<span class="ak">'+esc(o.k)+'</span>':''}</div><div class="ai">${esc(w.slice(0,2).join(' · '))}${w.length>2?'<span> · '+esc(w.slice(2).join(' · '))+'</span>':''}</div>`;
+  const cls='abar '+o.c+(o.end?' end':'');if(el.className!==cls)el.className=cls;if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h;}
+  AB.html=`<div class="${cls}">${h}</div>`;}
+$('abOn').checked=AB.on;$('abOn').addEventListener('change',e=>{AB.on=e.target.checked;store.set('abOn',AB.on);if(!AB.on)abStop();else if(state==='on'||state==='demo')abStart();});
+if(AB.on&&store.get('lastPos',null)){const lp=store.get('lastPos');if(lp[0]>AB_BB[0]&&lp[0]<AB_BB[2]&&lp[1]>AB_BB[1]&&lp[1]<AB_BB[3])setTimeout(abLoad,4000);}
+
 // Live-scherm passend maken: turbometer krijgt de ruimte die overblijft (geen scrollen op de telefoon)
 function fitLive(){const sv=$('gsvg');if(innerWidth>600){sv.style.height='';return;}
   if(!$('tab-sprint').classList.contains('hide')){if($('sHd').open){sv.style.height='200px';return;}
@@ -1396,7 +1624,7 @@ if(document.fonts)document.fonts.ready.then(fitLive);setTimeout(fitLive,50);
 queueInfo();setState('off','Niet verbonden. Tik op Verbind (contact aan) of bekijk de Demo.');
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(()=>log('Offline-modus actief.')).catch(e=>log('Offline-modus niet beschikbaar: '+e.message));
 log('Klaar. Web Bluetooth: '+(navigator.bluetooth?'ja':'nee'));
-window.__saab={TK,SP,SUG,H,get state(){return state;}};   // alleen voor tests en foutzoeken
+window.__saab={TK,SP,SUG,H,AB,GL,SL,NM,condNow,abStatus,sunTimes,abFix,get state(){return state;}};   // alleen voor tests en foutzoeken
 }
 </script>
 </body>

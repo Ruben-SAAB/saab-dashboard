@@ -18,6 +18,7 @@ Live OBD-II-dashboard voor een Saab 9-3 (2008, B207) via een Bluetooth Low Energ
 - **Verbruik** (v18): groot het ritgemiddelde, klein het actuele verbruik (afgevlakt)
 - **Diagnose** (v18): een Diagnoserit in zes stappen (zelftest, thermostaat-opening bij koude start, laadspanning, constant rijden voor katalysator en valse lucht, vermogenstest) met grote rij-aanwijzingen en spraak. Tijdens gewoon rijden stelt de app soms een test voor met een grote groene/rode duim; Saab Live heeft voorrang tot je op de groene duim tikt, een sprint gaat altijd voor.
 - **Spraak** (v18): via de telefoonspeaker of Bluetooth-audio (Android Auto is niet nodig); instelbaar spraak / piepjes / uit, met knop *Test spraak*
+- **v20:** tabbalk met drie grote knoppen (Live, Sprints, Diagnose) en twee iconen (♥ Health met de storingscodes, ⚙); Live-tegel **Kosten rit** (liters × kalibratiefactor × literprijs van de laatste tankbeurt, script v6); **schakellamp** altijd actief (oranje rand vanaf 5800 tpm, rood knipperend vanaf 6100 tpm, met piep/spraak); **nachtmodus** na zonsondergang; **wachtrij-icoon** ⇡ bovenin zolang er ritten op versturen wachten; **één-blik-modus** (vanzelf boven 180 km/u, terug onder 160, of met ◎): alleen snelheid, turbodruk, waarschuwingen en Autobahn-status; **Autobahn-modus**: in Duitsland via GPS groen *geen limiet* / oranje *soms limiet* (nat wegdek, matrixborden) / rood *nu limiet* (tijdvenster), met A-nummer, tot welke afrit, km nog en een melding vlak vóór het einde. Geometrie in `autobahn.json` (OpenStreetMap © OSM-bijdragers, ODbL; stukken ≥ 2 km, vereenvoudigd tot ±50 m), offline via de service worker.
 - Demo-modus om het scherm zonder auto te bekijken
 - Scherm blijft aan zolang er verbinding is
 
@@ -32,6 +33,6 @@ Het dashboard **leest alleen uit**: het wist geen codes en schrijft niets naar d
 2. Vervang de inhoud door `apps-script/Code.gs` en sla op.
 3. **Projectinstellingen** (tandwiel) → **Scripteigenschappen** → eigenschap `TOKEN` met een zelfbedachte geheime code.
 4. **Implementeren → Nieuwe implementatie** (bij een update: *Implementaties beheren* → potlood → *Nieuwe versie*) → type *Web-app*, *Uitvoeren als: ik*, *Toegang: iedereen* → Implementeren en toestemming geven. Kopieer het adres dat eindigt op `/exec`.
-5. In het dashboard: **Instellingen** → adres en geheime code invullen → **Opslaan** → **Test koppeling** (toont de scriptversie; v19 verwacht versie 5).
+5. In het dashboard: **Instellingen** → adres en geheime code invullen → **Opslaan** → **Test koppeling** (toont de scriptversie; v20 verwacht versie 6).
 
 Adres en code worden alleen op de telefoon bewaard, niet in deze repository.
