@@ -1,5 +1,5 @@
 /**
- * Saab Live → Google Sheet (Saab_Verbruik) — versie 5 (bij Saab Live v19)
+ * Saab Live → Google Sheet (Saab_Verbruik) — versie 6 (bij Saab Live v20)
  *
  * Plak dit script in de sheet via Extensies → Apps Script (vervang alles).
  * Projectinstellingen → Scripteigenschappen: TOKEN = <je eigen geheime code> (blijft staan bij een update).
@@ -20,6 +20,7 @@
  *  - pingel  → elke pingel-gebeurtenis met context naar tabblad "Pingel" (wordt vanzelf aangemaakt)
  *  - diag    → uitslagen van de Diagnoserit en losse tests naar tabblad "Diagnose" (wordt vanzelf aangemaakt)
  *  - ping    → geeft ook de laatst berekende tankinhoud en de kat/pingel-geschiedenis terug (voor een tweede telefoon)
+ *  - ping (v6) → geeft bij de laatste tankbeurt ook de literprijs (kolom I) terug: Saab Live v20 toont daarmee de kosten van de rit.
  *  - ping (v5) → geeft ook de laatste tankbeurt uit "Saab Fuel Log" terug (datum + liters, kolom A en D): de app rekent daarmee
  *               de tank na het tanken uit (stand vóór tanken + getankt − verbruikt sinds tanken).
  *  - na elke rit: verbruik-kalibratie uit je tankbeurten (Saab Live, X1:Z1) en de thermostaat-check.
@@ -65,7 +66,7 @@ function doPost(e) {
     const token = PropertiesService.getScriptProperties().getProperty('TOKEN');
     if (!token || body.token !== token) return out({ ok: false, error: 'ongeldige code' });
 
-    if (body.type === 'ping') { const k = kalibratie(false); return out(Object.assign({ ok: true, versie: 5, fuelF: k.factor, fuelN: k.n }, pingExtra())); }
+    if (body.type === 'ping') { const k = kalibratie(false); return out(Object.assign({ ok: true, versie: 6, fuelF: k.factor, fuelN: k.n }, pingExtra())); }
 
     if (body.type === 'pingel') {
       const p = body.pingel || {};
@@ -181,9 +182,9 @@ function pingExtra() {
     }
     const tk = ss.getSheetByName(TAB_TANK);
     if (tk && tk.getLastRow() >= 2) {
-      const last = Math.max(2, tk.getLastRow() - 14), rows = tk.getRange(last, 1, tk.getLastRow() - last + 1, 4).getValues();
+      const last = Math.max(2, tk.getLastRow() - 14), rows = tk.getRange(last, 1, tk.getLastRow() - last + 1, 9).getValues();
       for (let i = rows.length - 1; i >= 0; i--) { const r = rows[i];
-        if (r[0] instanceof Date && typeof r[3] === 'number' && r[3] > 0) { o.fill = { d: dagStr(r[0]), L: Math.round(r[3] * 100) / 100, km: typeof r[1] === 'number' ? r[1] : '' }; break; } }
+        if (r[0] instanceof Date && typeof r[3] === 'number' && r[3] > 0) { o.fill = { d: dagStr(r[0]), L: Math.round(r[3] * 100) / 100, km: typeof r[1] === 'number' ? r[1] : '', p: typeof r[8] === 'number' && r[8] > 0 ? Math.round(r[8] * 1000) / 1000 : null }; break; } }
     }
   } catch (e) { o.pingFout = String(e); }
   return o;
