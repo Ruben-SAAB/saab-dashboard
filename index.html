@@ -67,7 +67,7 @@ main{padding:12px 14px 28px;max-width:1100px;margin:0 auto}
 .tile.wide{grid-column:1/-1}
 .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.tile.two{grid-column:span 2}
 #t-fuel{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:end}#t-fuel .l,#t-fuel .bar{grid-column:1/-1}#t-fuel .s{align-self:center;margin:0;text-align:right}
-#t-oil{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:end}#t-oil .l,#t-oil .bar{grid-column:1/-1}#t-oil .s{align-self:center;margin:0}
+#t-oil{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:end}#t-oil .l,#t-oil .bar{grid-column:1/-1}#t-oil .s{align-self:center;margin:0;text-align:right;font-size:12.5px;line-height:1.2;min-height:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .tile .s{font-size:13px;margin-top:2px;color:var(--mut);min-height:1.4em}
 .tile .l{font-size:13px;color:var(--mut)}
 .tile .v{font-family:var(--mono);font-size:clamp(30px,8vw,40px);line-height:1.1;color:var(--sid);white-space:nowrap;text-shadow:var(--glow)}
@@ -346,7 +346,7 @@ body.night #dim{opacity:.42}body.night #rain{opacity:.15}
   </div>
   <p class="note">Het embleem wordt alleen op deze telefoon bewaard en komt niet online.</p>
   <label class="row" style="align-items:center;gap:10px;min-height:44px"><input type="checkbox" id="rainOn" style="width:22px;height:22px;accent-color:#2fd35a"> Vallende code op de achtergrond</label>
-  <div class="field"><label for="nightMode">Nachtmodus (scherm minder fel)</label><select id="nightMode"><option value="auto">Automatisch na zonsondergang</option><option value="aan">Altijd aan</option><option value="uit">Uit</option></select><small id="nightNote"></small></div>
+  <label class="row" style="align-items:center;gap:10px;min-height:44px"><input type="checkbox" id="nightOn" style="width:22px;height:22px;accent-color:#2fd35a"> Nachtmodus (scherm minder fel)</label>
   <label class="row" style="align-items:center;gap:10px;min-height:44px"><input type="checkbox" id="glAuto" style="width:22px;height:22px;accent-color:#2fd35a"> Één-blik-modus vanzelf boven 180 km/u (terug onder 160)</label>
   <p class="note">Één-blik toont alleen snelheid, turbodruk, waarschuwingen en de Autobahn-status, heel groot. Met ◎ bovenin zet je hem ook zelf aan of uit. De schakellamp (oranje rand vanaf 5800 tpm, rood knipperend vanaf 6100 tpm) werkt altijd; geluid volgt de instelling bij Meldingen.</p>
   <h2 style="margin-top:26px">Autobahn</h2>
@@ -397,11 +397,12 @@ const T=[
   {k:'amb',l:'Buiten',u:'°C',min:-10,max:35},
   {k:'tank',l:'Tank',u:'L',min:0,max:58},
   {k:'pk',l:'Vermogen ≈',u:'pk',min:0,max:260},
-  {k:'kost',l:'Kosten rit',u:'€',min:0,max:15,d:2},
+  {k:'load',l:'Belasting',u:'%',min:0,max:100},
   {k:'fuel',l:'Verbruik',u:'L/100',min:0,max:20,d:1,sub:1,two:1},
   {k:'emb'},
-  {k:'oil',l:'Olie (schatting)',u:'°C',min:20,max:110,wide:1}];
-$('tiles').innerHTML=T.map(t=>t.k==='emb'?'<div class="tile emb" id="t-emb"></div>':`<div class="tile na${t.wide?' wide':''}${t.two?' two':''}" id="t-${t.k}"><div class="l">${t.l}</div><div class="v"><span>–</span><small>${t.u}</small></div>${t.wide?'<div class="s" id="oilS"></div>':''}${t.sub?'<div class="s" id="'+t.k+'S"></div>':''}<div class="bar"><i></i></div></div>`).join('');
+  {k:'oil',l:'Olie (schatting)',u:'°C',min:20,max:110,two:1},
+  {k:'kost',l:'Kosten rit',u:'€',min:0,max:15,d:2}];
+$('tiles').innerHTML=T.map(t=>t.k==='emb'?'<div class="tile emb" id="t-emb"></div>':`<div class="tile na${t.wide?' wide':''}${t.two?' two':''}" id="t-${t.k}"><div class="l">${t.l}</div><div class="v"><span>–</span><small>${t.u}</small></div>${t.k==='oil'?'<div class="s" id="oilS"></div>':''}${t.sub?'<div class="s" id="'+t.k+'S"></div>':''}<div class="bar"><i></i></div></div>`).join('');
 const val={};
 const VB=[];
 function setVal(k,v){
@@ -468,10 +469,10 @@ function oilTick(){
   }
   if(oil==null)return;
   const el=$('t-oil'),st=$('oilS');el.classList.remove('ok','warn');
-  if(oil<60){st.textContent='Koud: rustig rijden, onder 3000 tpm';el.classList.add('warn');}
-  else if(oil<80){st.textContent='Opwarmend: nog geen vol gas';el.classList.add('warn');}
-  else if(oil<90){st.textContent='Bijna warm: nog geen vol gas';el.classList.add('warn');}
-  else if(val.cool<85){st.textContent='Koelvloeistof onder 85 °C: nog geen vol gas';el.classList.add('warn');}
+  if(oil<60){st.textContent='Koud: rustig, < 3000 tpm';el.classList.add('warn');}
+  else if(oil<80){st.textContent='Opwarmend: geen vol gas';el.classList.add('warn');}
+  else if(oil<90){st.textContent='Bijna warm: geen vol gas';el.classList.add('warn');}
+  else if(val.cool<85){st.textContent='Koelv. < 85 °C: geen vol gas';el.classList.add('warn');}
   else{st.textContent='Op temperatuur';el.classList.add('ok');}
 }
 function oilMeasured(v){oilMeas=true;oil=v;setVal('oil',v);const l=$('t-oil').querySelector('.l');if(l)l.textContent='Olie (gemeten)';}
@@ -1467,24 +1468,10 @@ function shiftLight(r){const el=$('shift');if(!el)return;let st='';
   SL.st=st;el.className=st;}
 
 // ---------- nachtmodus: na zonsondergang dimmen ----------
-const NM={mode:store.get('night','auto'),on:null,rise:null,set:null};
-// zonsopkomst/-ondergang (zonnehoogte −0,833°), standaard "sunrise equation"
-function sunTimes(lat,lon,date){const rad=Math.PI/180,J=Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate(),12)/864e5+2440587.5;
-  const n=Math.round(J-2451545.0009+lon/360),Js=2451545.0009-lon/360+n,M=(357.5291+0.98560028*(Js-2451545))%360,
-    C=1.9148*Math.sin(M*rad)+0.02*Math.sin(2*M*rad)+0.0003*Math.sin(3*M*rad),lam=(M+C+180+102.9372)%360,
-    Jt=Js+0.0053*Math.sin(M*rad)-0.0069*Math.sin(2*lam*rad),dec=Math.asin(Math.sin(lam*rad)*Math.sin(23.4397*rad)),
-    cw=(Math.sin(-0.833*rad)-Math.sin(lat*rad)*Math.sin(dec))/(Math.cos(lat*rad)*Math.cos(dec));
-  if(cw>1)return {rise:null,set:null,polar:'nacht'};if(cw<-1)return {rise:null,set:null,polar:'dag'};
-  const w=Math.acos(cw)/rad,ms=j=>(j-2440587.5)*864e5;return {rise:ms(Jt-w/360),set:ms(Jt+w/360)};}
-function nightTick(){let on=false;
-  if(NM.mode==='aan')on=true;
-  else if(NM.mode==='auto'){const lp=store.get('lastPos',null),la=lp?lp[1]:50.81,lo=lp?lp[0]:5.73,now=new Date(),st=sunTimes(la,lo,now);
-    NM.rise=st.rise;NM.set=st.set;on=st.polar?st.polar==='nacht':(now.getTime()<st.rise||now.getTime()>st.set);}
-  if(on!==NM.on){NM.on=on;document.body.classList.toggle('night',on);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=on?'#000000':'#050706';}
-  const nn=$('nightNote');if(nn){const hm=t=>t?new Date(t).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}):'–';
-    nn.textContent=NM.mode==='auto'?'Vandaag: zon op '+hm(NM.rise)+', onder '+hm(NM.set)+(store.get('lastPos',null)?' (laatste GPS-positie)':' (Gronsveld, tot er een GPS-positie is)')+'. Nu '+(on?'aan':'uit')+'.':'';}}
-$('nightMode').value=NM.mode;$('nightMode').addEventListener('change',e=>{NM.mode=e.target.value;store.set('night',NM.mode);nightTick();});
-setInterval(()=>safe(nightTick)(),60000);safe(nightTick)();
+// nachtmodus: alleen met de knop in Instellingen (standaard uit)
+const NM={on:store.get('nightOn',false)};
+function nightSet(on){NM.on=on;store.set('nightOn',on);document.body.classList.toggle('night',on);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=on?'#000000':'#050706';}
+$('nightOn').checked=NM.on;$('nightOn').addEventListener('change',e=>nightSet(e.target.checked));nightSet(NM.on);
 
 // ---------- wachtrij-icoon ----------
 $('qIco').addEventListener('click',()=>{const n=store.get('ritQueue',[]).length;if(!navigator.onLine){flash(n+' wachtend; geen internet. Gaat vanzelf zodra er verbinding is.','amber');return;}
@@ -1624,7 +1611,7 @@ if(document.fonts)document.fonts.ready.then(fitLive);setTimeout(fitLive,50);
 queueInfo();setState('off','Niet verbonden. Tik op Verbind (contact aan) of bekijk de Demo.');
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(()=>log('Offline-modus actief.')).catch(e=>log('Offline-modus niet beschikbaar: '+e.message));
 log('Klaar. Web Bluetooth: '+(navigator.bluetooth?'ja':'nee'));
-window.__saab={TK,SP,SUG,H,AB,GL,SL,NM,condNow,abStatus,sunTimes,abFix,get state(){return state;}};   // alleen voor tests en foutzoeken
+window.__saab={TK,SP,SUG,H,AB,GL,SL,NM,condNow,abStatus,abFix,get state(){return state;}};   // alleen voor tests en foutzoeken
 }
 </script>
 </body>
