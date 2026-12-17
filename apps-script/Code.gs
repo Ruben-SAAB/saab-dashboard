@@ -1,5 +1,5 @@
 /**
- * Saab Live → Google Sheet (Saab_Verbruik) — versie 6 (bij Saab Live v20)
+ * Saab Live → Google Sheet (Saab_Verbruik) — versie 7 (bij Saab Live v21)
  *
  * Plak dit script in de sheet via Extensies → Apps Script (vervang alles).
  * Projectinstellingen → Scripteigenschappen: TOKEN = <je eigen geheime code> (blijft staan bij een update).
@@ -20,6 +20,8 @@
  *  - pingel  → elke pingel-gebeurtenis met context naar tabblad "Pingel" (wordt vanzelf aangemaakt)
  *  - diag    → uitslagen van de Diagnoserit en losse tests naar tabblad "Diagnose" (wordt vanzelf aangemaakt)
  *  - ping    → geeft ook de laatst berekende tankinhoud en de kat/pingel-geschiedenis terug (voor een tweede telefoon)
+ *  - v7: rit → Saab Live AI–AL: g-pieken (remmen, optrekken, bocht L, bocht R); nieuw type dyno → tab "Vermogensbank";
+ *          nieuw type park → tab "Parkeerplek" (met adres via de ingebouwde Maps-dienst van Apps Script).
  *  - ping (v6) → geeft bij de laatste tankbeurt ook de literprijs (kolom I) terug: Saab Live v20 toont daarmee de kosten van de rit.
  *  - ping (v5) → geeft ook de laatste tankbeurt uit "Saab Fuel Log" terug (datum + liters, kolom A en D): de app rekent daarmee
  *               de tank na het tanken uit (stand vóór tanken + getankt − verbruikt sinds tanken).
@@ -34,7 +36,7 @@
  * Zonder de juiste code wordt niets weggeschreven.
  */
 const TZ = 'Europe/Amsterdam';
-const TAB_OND = 'Onderhoud', TAB_LIVE = 'Saab Live', TAB_SPRINT = 'Sprints', TAB_TANK = 'Saab Fuel Log', TAB_HEALTH = 'Gezondheid', TAB_PINGEL = 'Pingel', TAB_DIAG = 'Diagnose';
+const TAB_OND = 'Onderhoud', TAB_LIVE = 'Saab Live', TAB_SPRINT = 'Sprints', TAB_TANK = 'Saab Fuel Log', TAB_HEALTH = 'Gezondheid', TAB_PINGEL = 'Pingel', TAB_DIAG = 'Diagnose', TAB_DYNO = 'Vermogensbank', TAB_PARK = 'Parkeerplek';
 const AGENDA = 'Claude Prive';
 const THERMO_HERINNERING = false;   // v5: uit tot de thermostaat vervangen is
 const LIVE_HEAD = ['Datum', 'Start', 'Duur (min)', 'Afstand (km)', 'Max turbodruk (bar)', 'Max snelheid (km/u)', 'Max toerental',
@@ -51,7 +53,12 @@ const HEALTH_HEAD = ['Datum', 'Start', 'Duur (min)', 'Brandstofcorr. kort gem. (
   'Kat-vensters', 'Kat samplefrequentie (Hz)', 'Kat switch-ratio', 'Kat sd-ratio', 'ECU kat-zelftest', 'Max gewenste gasklep (%)',
   'Pingel ergste', 'Brandstofcorr. stationair (%)', 'Brandstofcorr. kruisen (%)', 'Tank berekend (L)'];
 // Saab Live v18-kolommen beginnen bij AC (X1:AB1 zijn in gebruik voor kalibratie en PIDs)
-const LIVE_HEAD_V18 = ['Dip in minuut', 'Gem. snelheid 2 min vóór dip (km/u)', 'Koelv. bij kruisen >80 km/u (°C)', 'Koelv.-verloop (°C per minuut)', 'Tank berekend (L)', 'Thermostaat opent (°C, koude start)'];
+const LIVE_HEAD_V18 = ['Dip in minuut', 'Gem. snelheid 2 min vóór dip (km/u)', 'Koelv. bij kruisen >80 km/u (°C)', 'Koelv.-verloop (°C per minuut)', 'Tank berekend (L)', 'Thermostaat opent (°C, koude start)',
+  'Max g remmen', 'Max g optrekken', 'Max g bocht L', 'Max g bocht R'];   // AI–AL (v7)
+const DYNO_HEAD = ['Datum', 'Tijd', 'Max pk (motor)', 'Bij tpm', 'Max Nm (motor)', 'Bij tpm', 'Max pk (wielen)', 'DIN pk', 'Luchtmassa-schatting (pk)',
+  'km/u per 1000 tpm', 'Van tpm', 'Tot tpm', 'Buitentemp (°C)', 'Luchtdruk (kPa)', 'Inlaatlucht (°C)', 'Max turbodruk (bar)', 'Helling (%)', 'Helling bron',
+  'Massa (kg)', 'Kwaliteit', 'Opmerking', 'Curve (tpm:pk:Nm)'];
+const PARK_HEAD = ['Datum', 'Tijd', 'Breedte', 'Lengte', 'Nauwkeurigheid (m)', 'Adres', 'Kaart'];
 const LIVE_V18_COL = 29; // AC
 const PINGEL_HEAD = ['Datum', 'Tijd', 'Toerental', 'Turbodruk (bar)', 'Inlaatlucht (°C)', 'Koelvloeistof (°C)', 'Ontsteking vóór (°)', 'Ontsteking na (°)', 'Gaspedaal (%)', 'Bron'];
 const DIAG_HEAD = ['Datum', 'Tijd', 'Soort', 'Thermostaat opent (°C)', 'Zekerheid', 'Warm gem. (°C)', 'Warm spreiding (°C)', 'Corr. stationair (%)', 'Corr. kruisen (%)',
@@ -66,7 +73,7 @@ function doPost(e) {
     const token = PropertiesService.getScriptProperties().getProperty('TOKEN');
     if (!token || body.token !== token) return out({ ok: false, error: 'ongeldige code' });
 
-    if (body.type === 'ping') { const k = kalibratie(false); return out(Object.assign({ ok: true, versie: 6, fuelF: k.factor, fuelN: k.n }, pingExtra())); }
+    if (body.type === 'ping') { const k = kalibratie(false); return out(Object.assign({ ok: true, versie: 7, fuelF: k.factor, fuelN: k.n }, pingExtra())); }
 
     if (body.type === 'pingel') {
       const p = body.pingel || {};
@@ -106,7 +113,8 @@ function doPost(e) {
         n(r.buiten), String(r.buitenBron || '').slice(0, 20), n(r.liters), n(r.verbruik), n(r.koel15), n(r.koelGem), n(r.koelMin),
         n(r.dip), String(r.dipVanNaar || '').slice(0, 20), n(r.dipSnelheid), n(r.versie),
         '', '', '', '', '',  // X–AB: in rij 1 kalibratie en PIDs, hier leeg
-        n(r.dipMinuut), n(r.dipSnelheid2), n(r.koelKruisen), String(r.koelVerloop || '').slice(0, 2000), n(r.tankL), r.thermOpen === '≥88' ? '≥88' : n(r.thermOpen)]);
+        n(r.dipMinuut), n(r.dipSnelheid2), n(r.koelKruisen), String(r.koelVerloop || '').slice(0, 2000), n(r.tankL), r.thermOpen === '≥88' ? '≥88' : n(r.thermOpen),
+        n(r.gRem), n(r.gOpt), n(r.gLinks), n(r.gRechts)]);
       liveV18Head(sheet);
       if (r.health && typeof r.health === 'object') {
         const h = r.health, hs = tab(TAB_HEALTH, HEALTH_HEAD);
@@ -130,6 +138,24 @@ function doPost(e) {
       return out({ ok: true });
     }
 
+    if (body.type === 'dyno') {
+      const d = body.dyno || {}, t = v => String(v == null ? '' : v);
+      addRow(tab(TAB_DYNO, DYNO_HEAD), [dag(d.datum), t(d.tijd).slice(0, 5), n(d.maxPk), n(d.pkRpm), n(d.maxNm), n(d.nmRpm), n(d.maxPkWiel), n(d.dinPk), n(d.mafPk),
+        n(d.kmh1000), n(d.van), n(d.tot), n(d.buiten), n(d.baro), n(d.inlaat), n(d.maxBoost), n(d.helling), t(d.hellingBron).slice(0, 12),
+        n(d.massa), t(d.kwaliteit).slice(0, 12), t(d.opmerking).slice(0, 300), t(d.curve).slice(0, 2000)]);
+      return out({ ok: true });
+    }
+
+    if (body.type === 'park') {
+      const p = body.park || {}, lat = Number(p.lat), lon = Number(p.lon);
+      if (!isFinite(lat) || !isFinite(lon)) return out({ ok: false, error: 'geen positie' });
+      let adres = '';
+      try { const g = Maps.newGeocoder().setLanguage('nl').reverseGeocode(lat, lon); if (g && g.results && g.results.length) adres = g.results[0].formatted_address; } catch (err) { adres = ''; }
+      const url = 'https://www.google.com/maps/search/?api=1&query=' + lat + ',' + lon;
+      addRow(tab(TAB_PARK, PARK_HEAD), [dag(p.datum), String(p.tijd || '').slice(0, 5), lat, lon, n(p.nauwkeurigheid), adres, url]);
+      return out({ ok: true, adres: adres });
+    }
+
     if (body.type === 'info') {
       const sheet = tab(TAB_LIVE, LIVE_HEAD);
       sheet.getRange('AA1:AB1').setValues([['Ondersteunde PIDs', String((body.info || {}).pids || '').slice(0, 1500)]]);
@@ -148,6 +174,7 @@ function machtigen() {
   Logger.log(cals.length ? 'Agenda "' + AGENDA + '" gevonden. Klaar.' : 'Let op: agenda "' + AGENDA + '" niet gevonden in dit Google-account.');
   Logger.log('Thermostaat nu: ' + JSON.stringify(thermostaatStatus()));
   Logger.log('Verbruik-kalibratie nu: ' + JSON.stringify(kalibratie(false)));
+  try { const r = Maps.newGeocoder().setLanguage('nl').reverseGeocode(50.81, 5.73); Logger.log('Adres opzoeken (parkeerplek) werkt: ' + ((r.results && r.results[0] && r.results[0].formatted_address) || '?')); } catch (err) { Logger.log('Adres opzoeken lukt niet: ' + err); }
 }
 
 // ---------- hulpfuncties ----------
