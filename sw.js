@@ -1,5 +1,5 @@
 // Saab Live – offline cache. Verhoog VERSION bij elke update.
-const VERSION = 'saab-live-v20-1';
+const VERSION = 'saab-live-v21';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './autobahn.json'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
