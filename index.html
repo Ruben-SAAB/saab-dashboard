@@ -373,6 +373,9 @@ body.night #dim{opacity:.42}body.night #rain{opacity:.15}
   <div class="field"><label for="tCool">Koelvloeistof (°C)</label><input id="tCool" type="number" inputmode="numeric"></div>
   <div class="field"><label for="tIat">Inlaatlucht (°C)</label><input id="tIat" type="number" inputmode="numeric"></div>
   <div class="row"><button class="sec" id="btnSaveT">Grenzen opslaan</button></div>
+  <h2 style="margin-top:26px">Adapter</h2>
+  <p class="note" id="adNote"></p>
+  <div class="row"><button class="sec" id="adOther">Andere adapter kiezen</button></div>
   <h2 style="margin-top:26px">Weergave</h2>
   <div class="row" style="align-items:center;gap:12px;margin-bottom:8px">
     <img id="emblemPrev" alt="" style="width:56px;height:56px;object-fit:contain;border-radius:8px;box-shadow:inset 0 0 0 1px var(--line)" class="hide">
@@ -429,7 +432,7 @@ $('url').value=store.get('url','');$('tok').value=store.get('tok','');
 $('tCool').value=lim.cool;$('tIat').value=lim.iat;
 $('btnSave').addEventListener('click',()=>{store.set('url',$('url').value.trim());store.set('tok',$('tok').value.trim());log('Koppeling opgeslagen.');flash('Koppeling opgeslagen.','amber');});
 $('btnSaveT').addEventListener('click',()=>{lim.cool=+$('tCool').value||105;lim.iat=+$('tIat').value||55;store.set('tCool',lim.cool);store.set('tIat',lim.iat);flash('Grenzen opgeslagen.','amber');});
-$('btnTest').addEventListener('click',async()=>{const r=await sendSheet({type:'ping'});flash(r.ok?('Koppeling werkt · script versie '+(r.versie??'oud')+((r.versie??0)<7?' – werk Code.gs bij naar versie 7 (g-pieken, vermogensbank, parkeerplek)':'')):'Koppeling mislukt: '+r.msg,r.ok?'amber':'');});
+$('btnTest').addEventListener('click',async()=>{const r=await sendSheet({type:'ping'});flash(r.ok?('Koppeling werkt · script versie '+(r.versie??'oud')+((r.versie??0)<8?' – werk Code.gs bij naar versie 8 (literprijs, tankcorrectie, parkeerplek)':'')):'Koppeling mislukt: '+r.msg,r.ok?'amber':'');});
 
 // ---------- tegels ----------
 const T=[
@@ -609,12 +612,23 @@ async function connect(){
   if(!navigator.bluetooth){flash('Web Bluetooth ontbreekt. Open deze pagina in Chrome.');return;}
   stopAll();setState('busy','Adapter zoeken…');
   try{
-    dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:SERVICES});
-    dev.addEventListener('gattserverdisconnected',()=>{if(state==='on')safe(parkSave)();if(state!=='off'){tripEnd();running=false;setState('off','Verbinding verbroken. Tik op Verbind.');log('Verbinding verbroken.');}});
-    setState('busy','Verbinden met '+(dev.name||'adapter')+'…');
-    const srv=await dev.gatt.connect();let nt=null;wr=null;
-    for(const s of await srv.getPrimaryServices())for(const c of await s.getCharacteristics()){const p=c.properties;if(!nt&&(p.notify||p.indicate))nt=c;if(!wr&&(p.write||p.writeWithoutResponse))wr=c;}
-    if(!nt||!wr)throw new Error('Geen OBD-service gevonden op dit apparaat.');
+    // v21.1: bekende adapter direct (getDevices, als Chrome dat toestaat) of een lijstje met alleen die adapter
+    const known=store.get('adName','');dev=null;
+    if(known&&navigator.bluetooth.getDevices){try{const ds=await navigator.bluetooth.getDevices();dev=ds.find(d=>d.name===known)||null;if(dev)log('Bekende adapter '+known+' direct gekozen.');}catch(e){}}
+    if(!dev)dev=await navigator.bluetooth.requestDevice(known?{filters:[{name:known},{namePrefix:known.split(' ')[0]}],optionalServices:SERVICES}:{acceptAllDevices:true,optionalServices:SERVICES});
+    dev.addEventListener('gattserverdisconnected',()=>{if(state==='on')safe(parkSave)();if(state!=='off'&&state!=='busy'){tripEnd();running=false;setState('off','Verbinding verbroken. Tik op Verbind.');log('Verbinding verbroken.');}});
+    // v21.1: de eerste verbinding met een nieuwe telefoon mislukt op Android vaak ("GATT Server is disconnected"); tot 3 pogingen
+    let nt=null,lastErr=null;wr=null;
+    for(let poging=1;poging<=3;poging++){
+      setState('busy','Verbinden met '+(dev.name||'adapter')+(poging>1?' (poging '+poging+' van 3)':'')+'…');
+      try{const srv=await dev.gatt.connect();nt=null;wr=null;
+        for(const s of await srv.getPrimaryServices())for(const c of await s.getCharacteristics()){const p=c.properties;if(!nt&&(p.notify||p.indicate))nt=c;if(!wr&&(p.write||p.writeWithoutResponse))wr=c;}
+        if(!nt||!wr)throw new Error('Geen OBD-service gevonden op dit apparaat.');
+        lastErr=null;break;}
+      catch(e){lastErr=e;log('Verbinden poging '+poging+' mislukt: '+e.message);if(/Geen OBD-service/.test(e.message))break;
+        try{dev.gatt.connected&&dev.gatt.disconnect();}catch(x){}if(poging<3)await new Promise(r=>setTimeout(r,1500*poging));}}
+    if(lastErr)throw lastErr;
+    if(dev.name)store.set('adName',dev.name);adNote();
     await nt.startNotifications();nt.addEventListener('characteristicvaluechanged',onData);
     log('Verbonden met '+(dev.name||'?')+' ('+nt.service.uuid+')');
     const id=await cmd('ATZ',4000);log('Adapter: '+id.replace(/\s+/g,' '));
@@ -630,8 +644,9 @@ async function connect(){
     setState('on',(dev.name||'Adapter')+' · protocol '+dp+' · luchtdruk '+baro+' kPa');oilStart();
     tripStart();running=true;loopP=loop();ambStart();gpsStart();abStart();if(store.get('url',''))sendSheet({type:'ping'});
   }catch(e){
-    const cancelled=e.name==='NotFoundError';setState('off',cancelled?'Niet verbonden':'Mislukt: '+e.message);
-    if(!cancelled){log(e.name+': '+e.message);flash('Verbinden mislukt: '+e.message);}
+    const cancelled=e.name==='NotFoundError',known=store.get('adName','');setState('off',cancelled?'Niet verbonden':'Mislukt: '+e.message);
+    if(cancelled){if(known)flash(known+' niet in de lijst? Staat de auto aan en is de adapter niet met een andere telefoon verbonden? Andere adapter: ⚙ → Adapter.','amber');}
+    else{log(e.name+': '+e.message);flash('Verbinden mislukt na 3 pogingen: '+e.message+'. Tik nog eens op Verbind; helpt dat niet, zet Bluetooth even uit en aan.');}
     try{dev&&dev.gatt.connected&&dev.gatt.disconnect();}catch(x){}
   }
 }
@@ -728,7 +743,7 @@ async function sendSheet(body){
   try{const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,token})});
     const j=await res.json();log('Sheet: '+JSON.stringify(j));
     if(j.ok&&typeof j.fuelF==='number'&&j.fuelF>0.5&&j.fuelF<2){fuelF=j.fuelF;store.set('fuelF',fuelF);store.set('fuelN',j.fuelN||0);fuelNote();}
-    if(j.ok&&j.versie!=null){store.set('scriptV',j.versie);if(j.versie<7&&!sendSheet.told){sendSheet.told=true;flash('Werk het Apps Script in je sheet bij naar versie 7 (g-pieken, vermogensbank, parkeerplek). De app werkt ook zonder.');}}
+    if(j.ok&&j.versie!=null){store.set('scriptV',j.versie);if(j.versie<8&&!sendSheet.told){sendSheet.told=true;flash('Werk het Apps Script in je sheet bij naar versie 8 (literprijs, tankcorrectie, parkeerplek). De app werkt ook zonder.');}}
     if(j.ok&&typeof j.tankL==='number'&&j.tankT){const st=store.get('tankEst',null);if((!st||j.tankT>st.t+60000)&&TK.est==null)store.set('tankEst',{L:j.tankL,t:j.tankT});}
     if(j.ok&&j.fill)safe(tankFill)(j.fill);
     if(j.ok&&j.fill&&typeof j.fill.p==='number'&&j.fill.p>0.8&&j.fill.p<4)store.set('lastFill',j.fill);
@@ -1308,7 +1323,7 @@ const GC={on:store.get('gpsCal',true),f:store.get('spdF',1),buf:store.get('spdBu
 let rawSpeed=null;
 function onSpeed(raw,t){rawSpeed=raw;const v=raw*GC.f;setVal('speed',v);gsSpeed(v,t);if(DY.active)dySpd(v,t);sprintSample(t,v,false);}
 function gpsStart(){gpsStop();if(!GC.on||GC.buf.length>=40||!navigator.geolocation)return;
-  GC.watch=navigator.geolocation.watchPosition(p=>{GC.last=p;gpsSample(p);},e=>log('GPS: '+e.message),{enableHighAccuracy:true,maximumAge:0,timeout:30000});}
+  GC.watch=navigator.geolocation.watchPosition(p=>{GC.last=p;parkGood(p);gpsSample(p);},e=>log('GPS: '+e.message),{enableHighAccuracy:true,maximumAge:0,timeout:30000});}
 function gpsStop(){if(GC.watch!=null){navigator.geolocation.clearWatch(GC.watch);GC.watch=null;}GC.h=[];}
 function gpsSample(p){const c=p.coords;if(c.speed==null||c.accuracy>15||rawSpeed==null||state!=='on')return;
   const now=Date.now();GC.h.push({t:now,g:c.speed*3.6,r:rawSpeed});GC.h=GC.h.filter(x=>now-x.t<=5000);
@@ -1609,7 +1624,7 @@ function abAhead(lon,lat,hd){if(hd==null)return null;const k=Math.cos(lat*RAD)*1
     if(angD(bearing(0,0,x,y),hd)>30)continue;if(angD(bearing(s.lo[0]*s.k,s.la[0]*110540,s.lo[1]*s.k,s.la[1]*110540),hd)>50)continue;best={s,d};}
   return best;}
 const kmT=m=>m>=9950?Math.round(m/1000)+' km':(m/1000).toFixed(1).replace('.',',')+' km';
-function abFix(p){const c=p.coords,lon=c.longitude,lat=c.latitude,now=Date.now();GC.last=GC.last&&GC.last.coords.accuracy<c.accuracy&&now-GC.last.timestamp<5000?GC.last:p;
+function abFix(p){parkGood(p);const c=p.coords,lon=c.longitude,lat=c.latitude,now=Date.now();GC.last=GC.last&&GC.last.coords.accuracy<c.accuracy&&now-GC.last.timestamp<5000?GC.last:p;
   if(!store.get('lastPosT',0)||now-store.get('lastPosT',0)>300000){store.set('lastPos',[Math.round(lon*1000)/1000,Math.round(lat*1000)/1000]);store.set('lastPosT',now);}
   if(lon<AB_BB[0]||lon>AB_BB[2]||lat<AB_BB[1]||lat>AB_BB[3]||c.accuracy>150){AB.match=null;abShow(null);return;}
   if(!AB.segs){abLoad();return;}
@@ -1730,13 +1745,29 @@ $('gCard').addEventListener('click',()=>{GS.pk={rem:0,opt:0,l:0,r:0};flash('G-pi
 function parkLink(p){return 'https://www.google.com/maps/search/?api=1&query='+p.lat.toFixed(6)+','+p.lon.toFixed(6);}
 function parkShow(){const el=$('parkRow'),p=store.get('park',null);if(!el)return;if(!p||state==='on'||state==='busy'||state==='demo'){el.classList.add('hide');return;}
   const d=new Date(p.t),mins=Math.round((Date.now()-p.t)/60000),ago=mins<60?mins+' min geleden':mins<1440?Math.round(mins/60)+' uur geleden':d.toLocaleDateString('nl-NL',{day:'numeric',month:'short'});
-  el.href=parkLink(p);el.innerHTML='🅿 <b>Geparkeerd</b> '+ago+' ('+d.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})+') · kaart openen ›';el.classList.remove('hide');}
-function parkSave(){if(state!=='on')return;const done=pos=>{const c=pos.coords,d=new Date(),p2=n=>String(n).padStart(2,'0');
-    const p={lat:c.latitude,lon:c.longitude,acc:Math.round(c.accuracy||0),t:Date.now()};store.set('park',p);parkShow();
-    queuePush({_t:'park',d:{datum:d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),tijd:p2(d.getHours())+':'+p2(d.getMinutes()),lat:Math.round(p.lat*1e6)/1e6,lon:Math.round(p.lon*1e6)/1e6,nauwkeurigheid:p.acc}});
-    log('Parkeerplek bewaard (±'+p.acc+' m).');flushQueue();};
-  const g=GC.last;if(g&&Date.now()-g.timestamp<120000&&g.coords.accuracy<=100){done(g);return;}
-  if(!navigator.geolocation)return;navigator.geolocation.getCurrentPosition(done,e=>log('Parkeerplek: geen GPS ('+e.message+').'),{enableHighAccuracy:true,timeout:20000,maximumAge:60000});}
+  el.href=parkLink(p);el.innerHTML='🅿 <b>Geparkeerd</b> '+ago+' ('+d.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})+')'+(p.acc>100?' · <span style="color:var(--warn)">onnauwkeurig ±'+p.acc+' m</span>':'')+' · kaart openen ›';el.classList.remove('hide');}
+// v21.1: alleen echte GPS-fixes (±40 m of beter) tellen. De laatste goede fix uit de rit is meestal precies de parkeerplek;
+// daarnaast 30 s een verse GPS-meting (geen opgeslagen grove netwerkpositie, zoals die van het weer).
+const PK={good:null,watch:null,timer:null,sent:null};
+function parkGood(p){const c=p&&p.coords;if(c&&c.accuracy<=40)PK.good={lat:c.latitude,lon:c.longitude,acc:Math.round(c.accuracy),t:p.timestamp||Date.now()};}
+function parkDist(a,b){return Math.hypot((a.lon-b.lon)*Math.cos(a.lat*Math.PI/180)*111320,(a.lat-b.lat)*110540);}
+function parkStore(p,corr){store.set('park',p);parkShow();const d=new Date(p.t0||Date.now()),p2=n=>String(n).padStart(2,'0');
+  queuePush({_t:'park',d:{datum:d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),tijd:p2(d.getHours())+':'+p2(d.getMinutes()),lat:Math.round(p.lat*1e6)/1e6,lon:Math.round(p.lon*1e6)/1e6,nauwkeurigheid:p.acc}});
+  PK.sent=p;log('Parkeerplek '+(corr?'verbeterd':'bewaard')+' (±'+p.acc+' m'+(p.src?', '+p.src:'')+').');flushQueue();}
+function parkSave(){if(state!=='on')return;const t0=Date.now();PK.sent=null;
+  const g=PK.good&&t0-PK.good.t<15*60000?{...PK.good,t:t0,t0,src:'laatste GPS van de rit'}:null;
+  if(g)parkStore(g,false);
+  if(!navigator.geolocation)return;if(PK.watch!=null)navigator.geolocation.clearWatch(PK.watch);clearTimeout(PK.timer);
+  let best=null;const fin=()=>{if(PK.watch!=null){navigator.geolocation.clearWatch(PK.watch);PK.watch=null;}clearTimeout(PK.timer);
+    if(!best){if(!PK.sent)log('Parkeerplek: geen GPS-signaal.');return;}
+    const b={...best,t:t0,t0,src:'GPS na stoppen'};
+    if(!PK.sent){parkStore(b,false);return;}
+    // verbeteren als de nieuwe meting duidelijk nauwkeuriger is of > 30 m verschilt met een goede meting
+    if(b.acc<=25&&(b.acc<PK.sent.acc-10||parkDist(b,PK.sent)>30))parkStore(b,true);};
+  PK.watch=navigator.geolocation.watchPosition(p=>{const c=p.coords;if(p.timestamp&&p.timestamp<t0-5000)return;   // geen opgeslagen oude positie
+      if(!best||c.accuracy<best.acc)best={lat:c.latitude,lon:c.longitude,acc:Math.round(c.accuracy)};if(best.acc<=12)fin();},
+    e=>{log('Parkeerplek: GPS '+e.message);},{enableHighAccuracy:true,maximumAge:0,timeout:30000});
+  PK.timer=setTimeout(fin,30000);}
 setInterval(parkShow,30000);
 
 // ---------- vermogensbank ----------
@@ -1830,6 +1861,8 @@ $('dyStartBtn').addEventListener('click',()=>{unlockAudio();dyStart();});$('dySt
 $('dyMass').value=DY.mass;$('dyCda').value=DY.cda;$('dyMass').addEventListener('change',e=>{const v=+e.target.value;if(v>=1000&&v<=2500){DY.mass=v;store.set('dyMass',v);}});
 $('dyCda').addEventListener('change',e=>{const v=+String(e.target.value).replace(',','.');if(v>=0.4&&v<=1.2){DY.cda=v;store.set('dyCda',v);}});
 dyLastShow();parkShow();
+function adNote(){const n=$('adNote'),k=store.get('adName','');if(!n)return;n.textContent=k?'Bij Verbind toont de app alleen "'+k+'" in het lijstje'+(navigator.bluetooth&&navigator.bluetooth.getDevices?' (of verbindt meteen, als Chrome dat toestaat)':'')+'. Een andere adapter? Tik hieronder.':'Nog geen adapter gekozen: bij de eerste keer Verbind zie je alle Bluetooth-apparaten. Daarna onthoudt de app de adapter.';$('adOther').classList.toggle('hide',!k);}
+$('adOther').addEventListener('click',()=>{store.set('adName','');adNote();flash('Bij de volgende keer Verbind zie je weer alle apparaten.','amber');});adNote();
 
 // Live-scherm passend maken: turbometer krijgt de ruimte die overblijft (geen scrollen op de telefoon)
 function fitLive(){const sv=$('gsvg');if(innerWidth>600){sv.style.height='';return;}
@@ -1842,6 +1875,11 @@ function fitLive(){const sv=$('gsvg');if(innerWidth>600){sv.style.height='';retu
   sv.style.height=Math.max(150,Math.min(420,420-over-2))+'px';}
 addEventListener('resize',fitLive);{let lastSH=0;setInterval(()=>{if(innerWidth>600)return;const sh=document.documentElement.scrollHeight;if(sh!==lastSH){lastSH=sh;fitLive();}},2000);}$('sHd').addEventListener('toggle',fitLive);document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',fitLive));
 if(document.fonts)document.fonts.ready.then(fitLive);setTimeout(fitLive,50);
+// v21.1: opnieuw passend maken zodra iets boven/onder de meter verschijnt of verdwijnt (parkeerbalk, Autobahn-balk, melding);
+// ook als de pagina korter wordt (dat zag de controle op scrollHeight niet).
+if('ResizeObserver' in window){let rq=0;const ro=new ResizeObserver(()=>{cancelAnimationFrame(rq);rq=requestAnimationFrame(()=>{if(innerWidth<=600)fitLive();});});
+  ['parkRow','abBar','alert','sBig','tb'].forEach(id=>{const el=$(id);if(el)ro.observe(el);});}
+{let lastVis='';setInterval(()=>{const v=['parkRow','abBar','alert'].map(id=>{const el=$(id);return el?el.offsetHeight:0;}).join(',');if(v!==lastVis){lastVis=v;if(innerWidth<=600)fitLive();}},1000);}
 queueInfo();setState('off','Niet verbonden. Tik op Verbind (contact aan) of bekijk de Demo.');
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(()=>log('Offline-modus actief.')).catch(e=>log('Offline-modus niet beschikbaar: '+e.message));
 log('Klaar. Web Bluetooth: '+(navigator.bluetooth?'ja':'nee'));
