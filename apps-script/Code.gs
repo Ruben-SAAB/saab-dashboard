@@ -1,5 +1,5 @@
 /**
- * Saab Live → Google Sheet (Saab_Verbruik) — versie 7 (bij Saab Live v21)
+ * Saab Live → Google Sheet (Saab_Verbruik) — versie 8 (bij Saab Live v21.1)
  *
  * Plak dit script in de sheet via Extensies → Apps Script (vervang alles).
  * Projectinstellingen → Scripteigenschappen: TOKEN = <je eigen geheime code> (blijft staan bij een update).
@@ -20,6 +20,8 @@
  *  - pingel  → elke pingel-gebeurtenis met context naar tabblad "Pingel" (wordt vanzelf aangemaakt)
  *  - diag    → uitslagen van de Diagnoserit en losse tests naar tabblad "Diagnose" (wordt vanzelf aangemaakt)
  *  - ping    → geeft ook de laatst berekende tankinhoud en de kat/pingel-geschiedenis terug (voor een tweede telefoon)
+ *  - v8: laatste tankbeurt wordt in het hele tabblad gezocht (lege formuleregels onderaan tellen niet meer mee),
+ *          zodat de literprijs (Kosten rit) en de getankte liters (tankcorrectie) echt doorkomen; dubbele parkeerplek wordt overgeslagen.
  *  - v7: rit → Saab Live AI–AL: g-pieken (remmen, optrekken, bocht L, bocht R); nieuw type dyno → tab "Vermogensbank";
  *          nieuw type park → tab "Parkeerplek" (met adres via de ingebouwde Maps-dienst van Apps Script).
  *  - ping (v6) → geeft bij de laatste tankbeurt ook de literprijs (kolom I) terug: Saab Live v20 toont daarmee de kosten van de rit.
@@ -73,7 +75,7 @@ function doPost(e) {
     const token = PropertiesService.getScriptProperties().getProperty('TOKEN');
     if (!token || body.token !== token) return out({ ok: false, error: 'ongeldige code' });
 
-    if (body.type === 'ping') { const k = kalibratie(false); return out(Object.assign({ ok: true, versie: 7, fuelF: k.factor, fuelN: k.n }, pingExtra())); }
+    if (body.type === 'ping') { const k = kalibratie(false); return out(Object.assign({ ok: true, versie: 8, fuelF: k.factor, fuelN: k.n }, pingExtra())); }
 
     if (body.type === 'pingel') {
       const p = body.pingel || {};
@@ -152,6 +154,13 @@ function doPost(e) {
       let adres = '';
       try { const g = Maps.newGeocoder().setLanguage('nl').reverseGeocode(lat, lon); if (g && g.results && g.results.length) adres = g.results[0].formatted_address; } catch (err) { adres = ''; }
       const url = 'https://www.google.com/maps/search/?api=1&query=' + lat + ',' + lon;
+      // v8: dezelfde parkeerplek twee keer (app verstuurde opnieuw omdat het antwoord te lang duurde) → overslaan
+      const ps = SpreadsheetApp.getActive().getSheetByName(TAB_PARK);
+      if (ps && ps.getLastRow() >= 2) {
+        const v = ps.getRange(ps.getLastRow(), 1, 1, 6).getValues()[0];
+        if (v[0] instanceof Date && dagStr(v[0]) === String(p.datum) && (v[1] instanceof Date ? Utilities.formatDate(v[1], SpreadsheetApp.getActive().getSpreadsheetTimeZone(), 'HH:mm') : String(v[1]).slice(0, 5)) === String(p.tijd || '').slice(0, 5)
+          && Math.abs(Number(v[2]) - lat) < 1e-6 && Math.abs(Number(v[3]) - lon) < 1e-6) return out({ ok: true, dubbel: true, adres: v[5] });
+      }
       addRow(tab(TAB_PARK, PARK_HEAD), [dag(p.datum), String(p.tijd || '').slice(0, 5), lat, lon, n(p.nauwkeurigheid), adres, url]);
       return out({ ok: true, adres: adres });
     }
@@ -209,7 +218,8 @@ function pingExtra() {
     }
     const tk = ss.getSheetByName(TAB_TANK);
     if (tk && tk.getLastRow() >= 2) {
-      const last = Math.max(2, tk.getLastRow() - 14), rows = tk.getRange(last, 1, tk.getLastRow() - last + 1, 9).getValues();
+      // v8: getLastRow telt ook de vooraf ingevulde formules onderaan mee; daarom het hele blok lezen en van onderaf zoeken
+      const rows = tk.getRange(2, 1, tk.getLastRow() - 1, 9).getValues();
       for (let i = rows.length - 1; i >= 0; i--) { const r = rows[i];
         if (r[0] instanceof Date && typeof r[3] === 'number' && r[3] > 0) { o.fill = { d: dagStr(r[0]), L: Math.round(r[3] * 100) / 100, km: typeof r[1] === 'number' ? r[1] : '', p: typeof r[8] === 'number' && r[8] > 0 ? Math.round(r[8] * 1000) / 1000 : null }; break; } }
     }
